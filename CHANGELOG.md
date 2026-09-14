@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [Unreleased]
 
 **New**:
+- Added `VisualElement.Require<T>(name)` for scoped, required UXML bindings with errors that identify the tree, element name, and expected type.
 - Added `SafeAreaContainer` for UI Toolkit and `SafeAreaPanelView` for uGUI as self-contained, screen-space safe-area containers.
 - Added backend-agnostic surface, placement, input-routing, follow-target, billboard, and distance-visibility contracts for screen and world UI.
 - Added `IUiSurface` ordering resolution through an explicit component, a child `Canvas`, or a `UIDocument`.

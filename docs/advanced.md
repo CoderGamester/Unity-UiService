@@ -14,6 +14,19 @@ This document covers advanced features including performance optimization and he
 
 Built-in components for common UI needs.
 
+### Required UI Toolkit elements
+
+Use `Require<T>` from `GameLovers.UiService.Views` when a named UXML element is required by a view:
+
+```csharp
+using GameLovers.UiService.Views;
+using UnityEngine.UIElements;
+
+Button accept = root.Require<Button>("accept");
+```
+
+The query stays inside the supplied visual tree. A missing element or type mismatch throws an error naming the tree, requested element, and expected type. Use Unity's `Q<T>` for optional elements. Reacquire bindings when a `UIDocument` recreates its tree.
+
 ### SafeAreaContainer (UI Toolkit)
 
 Use `SafeAreaContainer` as the full-panel content root of a screen-space `UIDocument`. It reads `UnityEngine.Device.Screen.safeArea`, converts pixels through the panel's `scaledPixelsPerPoint`, and applies the four insets as padding. It reacts to geometry changes and checks for device changes about every 100 ms while attached to a runtime panel. Edit Mode and UI Builder panels remain uninset.
