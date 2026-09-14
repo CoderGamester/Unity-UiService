@@ -33,7 +33,7 @@ namespace GameLovers.UiService.Tests.PlayMode
 
 		[Test]
 		// ADMIT: EventSystemUiInputRouter must make a screen Canvas raycastable and install the consumer-selected input module.
-		// RCR: EventSystemUiInputRouter.Prepare — skip GraphicRaycaster installation → RED (expected raycaster). 2026-08-13
+		// RCR: EventSystemUiInputRouter.cs Prepare — skip GraphicRaycaster installation → RED (expected raycaster). 2026-08-13
 		public void Prepare_ScreenCanvas_EstablishesPointerPrerequisites()
 		{
 			_presenterObject = new GameObject("Presenter", typeof(Canvas), typeof(TestUiPresenter));
@@ -53,7 +53,7 @@ namespace GameLovers.UiService.Tests.PlayMode
 
 		[Test]
 		// ADMIT: EventSystemUiInputRouter must add a PhysicsRaycaster to the camera used by an interactive world surface.
-		// RCR: EventSystemUiInputRouter.Prepare — skip PhysicsRaycaster installation → RED (expected raycaster). 2026-08-13
+		// RCR: EventSystemUiInputRouter.cs Prepare — skip PhysicsRaycaster installation → RED (expected raycaster). 2026-08-13
 		public void Prepare_WorldSurface_AddsPhysicsRaycaster()
 		{
 			_cameraObject = new GameObject("Camera", typeof(Camera));

@@ -27,7 +27,7 @@ namespace GameLovers.UiService.Tests
 
 		[Test]
 		// ADMIT: DefaultUiPlacement must retain one stable world root under the service-owned hierarchy.
-		// RCR: DefaultUiPlacement.Resolve — route every policy as ScreenRoot → RED (world result was screen root). 2026-08-13
+		// RCR: DefaultUiPlacement.cs Resolve — route every policy as ScreenRoot → RED (world result was screen root). 2026-08-13
 		public void Resolve_WorldRoot_ReturnsCachedChild()
 		{
 			var placement = new DefaultUiPlacement(_screenRoot.transform);
@@ -41,7 +41,7 @@ namespace GameLovers.UiService.Tests
 
 		[Test]
 		// ADMIT: FollowTarget placement must reject a missing runtime target rather than silently using the screen root.
-		// RCR: DefaultUiPlacement.Resolve — route every policy as ScreenRoot → RED (no ArgumentNullException). 2026-08-13
+		// RCR: DefaultUiPlacement.cs Resolve — route every policy as ScreenRoot → RED (no ArgumentNullException). 2026-08-13
 		public void Resolve_FollowTargetWithoutTarget_ThrowsNamedException()
 		{
 			var placement = new DefaultUiPlacement(_screenRoot.transform);

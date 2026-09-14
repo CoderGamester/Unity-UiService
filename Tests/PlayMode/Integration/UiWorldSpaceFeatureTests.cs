@@ -22,7 +22,7 @@ namespace GameLovers.UiService.Tests.PlayMode
 
 		[UnityTest]
 		// ADMIT: UiDistanceVisibilityFeature must suspend renderer and backend work outside its hysteresis band.
-		// RCR: UiDistanceVisibilityFeature.EvaluateVisibility — invert SetRenderActive value → RED (expected suspended work). 2026-08-13
+		// RCR: UiDistanceVisibilityFeature.cs EvaluateVisibility — invert SetRenderActive value → RED (expected suspended work). 2026-08-13
 		public IEnumerator DistanceVisibility_CrossesBand_UpdatesAllRenderWork()
 		{
 			_cameraObject = new GameObject("Camera", typeof(Camera));
@@ -56,7 +56,7 @@ namespace GameLovers.UiService.Tests.PlayMode
 
 		[Test]
 		// ADMIT: UiFollowTargetFeature must preserve its authored world-space offset after runtime target assignment.
-		// RCR: UiFollowTargetFeature.UpdatePosition — omit Offset → RED (expected offset world position). 2026-08-13
+		// RCR: UiFollowTargetFeature.cs UpdatePosition — omit Offset → RED (expected offset world position). 2026-08-13
 		public void FollowTarget_RuntimeTarget_AppliesOffset()
 		{
 			_presenterObject = new GameObject("Presenter", typeof(TestUiPresenter), typeof(UiFollowTargetFeature));

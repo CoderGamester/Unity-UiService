@@ -19,7 +19,7 @@ namespace GameLovers.UiService.Tests
 
 		[Test]
 		// ADMIT: UiSurfaceResolver must not ignore a Canvas nested below the presenter root.
-		// RCR: UiSurfaceResolver.TryResolve — use root-only GetComponent<Canvas>() → RED (child Canvas did not resolve). 2026-08-13
+		// RCR: UiSurfaceResolver.cs TryResolve — use root-only GetComponent<Canvas>() → RED (child Canvas did not resolve). 2026-08-13
 		public void TryResolve_ChildCanvas_AppliesConfiguredOrder()
 		{
 			_root = new GameObject("Presenter");
@@ -37,7 +37,7 @@ namespace GameLovers.UiService.Tests
 
 		[Test]
 		// ADMIT: UiSurfaceResolver must prioritize a custom backend over built-in fallback components.
-		// RCR: UiSurfaceResolver.TryResolve — skip IUiSurface candidates → RED (Canvas adapter replaced custom surface). 2026-08-13
+		// RCR: UiSurfaceResolver.cs TryResolve — skip IUiSurface candidates → RED (Canvas adapter replaced custom surface). 2026-08-13
 		public void TryResolve_CustomSurface_PrioritizesBackendContract()
 		{
 			_root = new GameObject("Presenter", typeof(Canvas), typeof(TestUiSurface));

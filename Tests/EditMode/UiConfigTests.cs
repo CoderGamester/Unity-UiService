@@ -76,7 +76,7 @@ namespace GameLovers.UiService.Tests
 
         [Test]
         // ADMIT: UiConfig serialization must preserve world-space and follow-target policy instead of resetting both to defaults.
-        // RCR: UiConfigSerializable(UiConfig) — force Space to ScreenOverlay → RED (expected World). 2026-08-13
+        // RCR: UiConfigs.cs UiConfigSerializable(UiConfig) — force Space to ScreenOverlay → RED (expected World). 2026-08-13
         public void ConfigsSetter_RoundTrip_PreservesSurfaceAndPlacement()
         {
             var configs = ScriptableObject.CreateInstance<PrefabRegistryUiConfigs>();
