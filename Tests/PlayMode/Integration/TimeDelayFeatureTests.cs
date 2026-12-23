@@ -1,6 +1,7 @@
 using System.Collections;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace GameLovers.UiService.Tests.PlayMode
@@ -11,6 +12,8 @@ namespace GameLovers.UiService.Tests.PlayMode
 	[TestFixture]
 	public class TimeDelayFeatureTests
 	{
+		private static readonly bool[] DestroyOnCloseCases = { false, true };
+
 		private MockAssetLoader _mockLoader;
 		private UiService _service;
 
@@ -116,6 +119,57 @@ namespace GameLovers.UiService.Tests.PlayMode
 
 			// Assert - Presenter should have deactivated the GameObject after transition
 			Assert.IsFalse(presenter.IsOpen);
+		}
+
+		[UnityTest, Timeout(10000)]
+		// ADMIT: UiPresenter.InternalCloseProcessAsync must leave a reopened presenter active after a superseded close.
+		// RCR: UiPresenter.cs InternalCloseProcessAsync — replace `openRevision != _openRevision` with `openRevision == 0`
+		// → RED in both destroy modes (active hierarchy expected True, but was False). 2026-12-23
+		public IEnumerator Reopen_DuringDelayedClose_KeepsTheSamePresenterVisible(
+			[ValueSource(nameof(DestroyOnCloseCases))] bool destroy)
+		{
+			var previousTimeScale = Time.timeScale;
+			Time.timeScale = 1f;
+			try
+			{
+				TestTimeDelayPresenter presenter = null;
+				yield return _service.LoadUiAsync<TestTimeDelayPresenter>().ToCoroutine(value => presenter = value);
+				presenter.DelayFeature.SetDelays(openSeconds: 0f, closeSeconds: 0.5f);
+				yield return _service.OpenUiAsync<TestTimeDelayPresenter>().ToCoroutine();
+				yield return presenter.OpenTransitionTask.ToCoroutine();
+
+				_service.CloseUi<TestTimeDelayPresenter>(destroy);
+				var oldClose = presenter.CloseTransitionTask;
+				var oldFeatureClose = presenter.DelayFeature.CloseTransitionTask;
+				Assert.AreEqual(UniTaskStatus.Pending, oldClose.Status, "Reopen must race an in-flight close.");
+				Assert.AreEqual(UniTaskStatus.Pending, oldFeatureClose.Status);
+				var reopen = _service.OpenUiAsync<TestTimeDelayPresenter>();
+				TestTimeDelayPresenter reopened = null;
+				yield return reopen.ToCoroutine(value => reopened = value);
+
+				var reopenedTransition = reopened.OpenTransitionTask;
+				var deadline = Time.realtimeSinceStartupAsDouble + 5d;
+				yield return new WaitUntil(() => Time.realtimeSinceStartupAsDouble >= deadline ||
+					(oldClose.Status.IsCompleted() && oldFeatureClose.Status.IsCompleted() &&
+					reopenedTransition.Status.IsCompleted()));
+				Assert.IsTrue(oldClose.Status.IsCompleted(), "The superseded close task must settle.");
+				Assert.IsTrue(oldFeatureClose.Status.IsCompleted(), "The old feature delay must settle before checking visibility.");
+				Assert.AreEqual(UniTaskStatus.Succeeded, reopenedTransition.Status);
+
+				Assert.IsTrue(reopened != null && reopened.gameObject.activeInHierarchy,
+					"The superseded close must not disable or destroy the reopened presenter.");
+				Assert.AreSame(presenter, reopened);
+				Assert.AreSame(reopened, _service.GetUi<TestTimeDelayPresenter>());
+				CollectionAssert.AreEqual(new[] { UiInstanceId.Named(typeof(TestTimeDelayPresenter), "delay_presenter") },
+					_service.VisiblePresenters);
+				Assert.AreEqual(1, _mockLoader.InstantiateCallCount);
+				Assert.AreEqual(0, _mockLoader.UnloadCallCount);
+				Assert.IsFalse(reopened.WasCloseTransitionCompleted, "A superseded transition must not publish the close hook.");
+			}
+			finally
+			{
+				Time.timeScale = previousTimeScale;
+			}
 		}
 
 		[UnityTest]

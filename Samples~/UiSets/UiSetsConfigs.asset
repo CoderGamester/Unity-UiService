@@ -11,23 +11,23 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f902b40ecc34f4a09863f02fa7729865, type: 3}
   m_Name: UiSetsConfigs
-  m_EditorClassIdentifier: GameLovers.UiService.Examples::GameLovers.UiService.Examples.UiSetsSampleConfigs
+  m_EditorClassIdentifier: GameLovers.UiService.Samples.UiSets::GameLovers.UiService.Examples.UiSetsSampleConfigs
   _configs:
   - Address: HudHealthBarPresenter
     Layer: 0
-    UiType: GameLovers.UiService.Examples.HudHealthBarPresenter, Assembly-CSharp,
+    UiType: GameLovers.UiService.Examples.HudHealthBarPresenter, GameLovers.UiService.Samples.UiSets,
       Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   - Address: HudCurrencyPresenter
     Layer: 0
-    UiType: GameLovers.UiService.Examples.HudCurrencyPresenter, Assembly-CSharp,
+    UiType: GameLovers.UiService.Examples.HudCurrencyPresenter, GameLovers.UiService.Samples.UiSets,
       Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   _sets:
   - SetId: 0
     UiEntries:
-    - UiTypeName: GameLovers.UiService.Examples.HudHealthBarPresenter, Assembly-CSharp,
+    - UiTypeName: GameLovers.UiService.Examples.HudHealthBarPresenter, GameLovers.UiService.Samples.UiSets,
         Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
       InstanceAddress: HudHealthBarPresenter
-    - UiTypeName: GameLovers.UiService.Examples.HudCurrencyPresenter, Assembly-CSharp,
+    - UiTypeName: GameLovers.UiService.Examples.HudCurrencyPresenter, GameLovers.UiService.Samples.UiSets,
         Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
       InstanceAddress: HudCurrencyPresenter
   - SetId: 1

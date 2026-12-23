@@ -25,6 +25,7 @@ namespace GameLovers.UiService
 		internal static UiService CurrentService { get; private set; }
 		
 		private readonly IUiAssetLoader _assetLoader;
+		private readonly CancellationTokenSource _loadLifetime = new ();
 		private readonly IDictionary<Type, UiConfig> _uiConfigs = new Dictionary<Type, UiConfig>();
 		private readonly IList<UiInstanceId> _visibleUiList = new List<UiInstanceId>();
 		private readonly IDictionary<int, UiSetConfig> _uiSets = new Dictionary<int, UiSetConfig>();
@@ -331,23 +332,15 @@ namespace GameLovers.UiService
 			bool openAfter = false,
 			CancellationToken cancellationToken = default) where T : UiPresenter
 		{
-			if (!_uiConfigs.TryGetValue(typeof(T), out var config))
-			{
-				throw new KeyNotFoundException(
-					$"The UiConfig of type {typeof(T)} was not added to the service. Call {nameof(AddUiConfig)} first");
-			}
-
+			var config = GetLoadConfig(typeof(T));
 			return await LoadUiAsync(typeof(T), config.Address, followTarget, openAfter, cancellationToken) as T;
 		}
 
 		/// <inheritdoc />
 		public async UniTask<UiPresenter> LoadUiAsync(Type type, bool openAfter = false, CancellationToken cancellationToken = default)
 		{
-			// Use config.Address as the default/singleton instance address to ensure consistency with UI set operations. ResolveInstanceAddress is only for existing instances
-			if (!_uiConfigs.TryGetValue(type, out var config))
-			{
-				throw new KeyNotFoundException($"The UiConfig of type {type} was not added to the service. Call {nameof(AddUiConfig)} first");
-			}
+			// The default address must agree with the address used by UI sets.
+			var config = GetLoadConfig(type);
 			return await LoadUiAsync(type, config.Address, openAfter, cancellationToken);
 		}
 		
@@ -380,11 +373,8 @@ namespace GameLovers.UiService
 			bool openAfter = false,
 			CancellationToken cancellationToken = default)
 		{
-			if (!_uiConfigs.TryGetValue(type, out var config))
-			{
-				throw new KeyNotFoundException($"The UiConfig of type {type} was not added to the service. Call {nameof(AddUiConfig)} first");
-			}
-
+			var config = GetLoadConfig(type);
+			cancellationToken.ThrowIfCancellationRequested();
 			var instanceId = new UiInstanceId(type, instanceAddress);
 			
 			if (TryFindPresenter(type, instanceAddress, out var existingUi))
@@ -394,8 +384,20 @@ namespace GameLovers.UiService
 				return existingUi;
 			}
 
+			var lifetimeToken = _loadLifetime.Token;
+			using var linkedCancellation = cancellationToken.CanBeCanceled
+				? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetimeToken)
+				: null;
+			var loadToken = linkedCancellation?.Token ?? lifetimeToken;
 			var parent = ResolvePlacement(config.Placement, followTarget);
-			var gameObject = await _assetLoader.InstantiatePrefab(config, parent, cancellationToken);
+			loadToken.ThrowIfCancellationRequested();
+			var gameObject = await _assetLoader.InstantiatePrefab(config, parent, loadToken);
+
+			if (loadToken.IsCancellationRequested)
+			{
+				_assetLoader.UnloadAsset(gameObject);
+				loadToken.ThrowIfCancellationRequested();
+			}
 
 			// Double check if the same UiPresenter was already loaded. This can happen if the coder spam calls LoadUiAsync
 			if (TryFindPresenter(type, instanceAddress, out var uiDouble))
@@ -687,6 +689,19 @@ namespace GameLovers.UiService
 				CurrentService = null;
 			}
 
+			try
+			{
+				_loadLifetime.Cancel();
+			}
+			catch (AggregateException exception)
+			{
+				Debug.LogWarning($"UI load cancellation failed during disposal: {exception.Message}");
+			}
+			finally
+			{
+				_loadLifetime.Dispose();
+			}
+
 			// Close all visible UI
 			CloseAllUi();
 
@@ -829,6 +844,21 @@ namespace GameLovers.UiService
 				presenter.InternalOpen();
 				_visibleUiList.Add(instanceId);
 			}
+		}
+
+		private UiConfig GetLoadConfig(Type type)
+		{
+			if (_disposed)
+			{
+				throw new ObjectDisposedException(nameof(UiService));
+			}
+
+			if (!_uiConfigs.TryGetValue(type, out var config))
+			{
+				throw new KeyNotFoundException($"The UiConfig of type {type} was not added to the service. Call {nameof(AddUiConfig)} first");
+			}
+
+			return config;
 		}
 
 		private async UniTask<UiPresenter> GetOrLoadUiAsync(Type type, string instanceAddress, CancellationToken cancellationToken = default)

@@ -22,6 +22,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Safe-area containers refresh while attached/enabled, including safe-area changes without a resolution change and uGUI re-enable.
 - Declared Unity 6000.0 as the package minimum and documented 6000.0.x, 6000.3.x, and 6000.5.x as compatibility reference streams.
 - UI config editors now preserve and expose render space and hierarchy placement, and synchronize ordering through the selected surface backend.
+- The URP Rendering sample adds the backdrop blur feature through an explicit menu action.
+- Declared the Animation, UI Toolkit, and uGUI dependencies and raised the UniTask minimum to 2.5.11 for Unity 6.7.
+
+**Fixed**:
+- Reopening a presenter during its close delay keeps it visible and prevents the superseded close from unloading it.
+- Canceling or disposing during an Addressables load releases the pending instance. A loader that completes after cancellation cannot register its presenter.
+- Restored script references in the UI Sets and URP Rendering samples and corrected presenter type resolution in UI Sets.
+- Sample drivers dispose their UI services when their scenes are destroyed. The Delayed Presenter sample uses its own intro animation.
+
+**Docs**:
+- Show how to open a presenter from a prefab registry without configuring Addressables.
 
 ## [1.3.0] - 2026-08-04
 

@@ -460,7 +460,9 @@ public interface IUiAssetLoader
 
 ### Dispose
 
-Clean up all resources.
+Cancels pending UI loads, unloads presenters, and destroys the service root. If a custom loader returns
+an instance after cancellation, the service passes it to the same loader's `UnloadAsset` method and
+completes the load as canceled.
 
 ```csharp
 // Closes all UI, unloads assets, destroys root GameObject

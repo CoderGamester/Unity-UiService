@@ -509,6 +509,76 @@ namespace GameLovers.UiService.Tests.PlayMode
 		}
 
 		[UnityTest]
+		// ADMIT: UiService.LoadUiAsync owns any instance delivered after cancellation.
+		// RCR: UiService.cs LoadUiAsync — omit unloading the late instance → RED
+		// (the loader unload count was zero). 2026-12-23
+		public IEnumerator LoadUiAsync_DisposedBeforeCustomLoaderReturns_UnloadsLateInstanceOnce()
+		{
+			var loader = new LateInstanceLoader();
+			using var service = new UiService(loader);
+			var configs = TestHelpers.CreateTestConfigs(TestHelpers.CreateTestConfig(typeof(TestUiPresenter), "late_presenter"));
+			service.Init(configs);
+			UnityEngine.Object.DestroyImmediate(configs);
+
+			var pending = service.LoadUiAsync(typeof(TestUiPresenter), openAfter: true);
+			service.Dispose();
+			var lateInstance = TestHelpers.CreateTestPresenterPrefab<TestUiPresenter>("LateUiInstance");
+
+			try
+			{
+				loader.Complete(lateInstance);
+				System.Exception failure = null;
+				yield return UniTask.ToCoroutine(async () =>
+				{
+					try
+					{
+						await pending;
+					}
+					catch (System.Exception ex)
+					{
+						failure = ex;
+					}
+				});
+
+				Assert.That(loader.UnloadCount, Is.EqualTo(1), "A late instance must be returned to its loader exactly once.");
+				Assert.That(lateInstance == null, Is.True);
+				Assert.That(service.GetLoadedPresenters(), Is.Empty);
+				Assert.That(service.VisiblePresenters, Is.Empty);
+				Assert.That(failure, Is.InstanceOf<System.OperationCanceledException>().Or.InstanceOf<System.ObjectDisposedException>());
+			}
+			finally
+			{
+				if (lateInstance != null)
+				{
+					UnityEngine.Object.DestroyImmediate(lateInstance);
+				}
+			}
+		}
+
+		private sealed class LateInstanceLoader : IUiAssetLoader
+		{
+			private readonly UniTaskCompletionSource<GameObject> _instance = new();
+
+			public int UnloadCount { get; private set; }
+
+			public UniTask<GameObject> InstantiatePrefab(UiConfig config, Transform parent, CancellationToken cancellationToken = default)
+			{
+				return _instance.Task;
+			}
+
+			public void UnloadAsset(GameObject asset)
+			{
+				UnloadCount++;
+				UnityEngine.Object.DestroyImmediate(asset);
+			}
+
+			public void Complete(GameObject asset)
+			{
+				_instance.TrySetResult(asset);
+			}
+		}
+
+		[UnityTest]
 		[Timeout(10000)]
 		// ADMIT: UiPresenter.InternalCloseProcessAsync's post-await guard must short-circuit when the presenter's
 		// GameObject is destroyed mid-transition, or the resumed method calls SetActive(false) on a dead object.

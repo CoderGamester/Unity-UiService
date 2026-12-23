@@ -73,6 +73,7 @@ namespace GameLovers.UiService.Examples
 			_fadingPresenter?.OnCloseRequested.RemoveListener(OnPresenterCloseRequested);
 			_scalingPresenter?.OnCloseRequested.RemoveListener(OnPresenterCloseRequested);
 			_fullFeaturedPresenter?.OnCloseRequested.RemoveListener(OnPresenterCloseRequested);
+			_uiService?.Dispose();
 		}
 
 		/// <summary>

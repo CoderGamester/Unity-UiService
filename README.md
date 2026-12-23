@@ -2,7 +2,7 @@
 
 URP-only Unity 6 UI orchestration built around presenter lifecycles, UI sets, composable presenter features, and PrefabRegistry, Resources, or Addressables loading.
 
-[![Unity](https://img.shields.io/badge/Unity-6000.0%20%7C%206000.3%20%7C%206000.5-blue.svg)](https://unity.com/download)
+[![Unity](https://img.shields.io/badge/Unity-6000.0%20%7C%206000.3%20%7C%206000.7-blue.svg)](https://unity.com/download)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
 [![Version](https://img.shields.io/github/v/tag/CoderGamester/Unity-UiService?label=version)](CHANGELOG.md)
 
@@ -18,27 +18,38 @@ expecting those assemblies to compile.
 | Item | Current policy |
 | --- | --- |
 | Minimum Unity version | `6000.0` |
-| Reference streams | `6000.0.x`, `6000.3.x`, `6000.5.x` |
-| Reference editors | `6000.0.81f1`, `6000.3.21f1`, `6000.5.7f1` (primary) |
+| Reference streams | `6000.0.x`, `6000.3.x`, `6000.7.x` |
+| Reference editors | `6000.0.87f1`, `6000.3.31f1`, `6000.7.1f1` |
 | Render pipeline | Universal Render Pipeline only |
 | Validation status | Compatibility target; fresh clean-host and visible-rendering evidence is required for validation. |
 
 ## Install
 
-Install UniTask directly when using Git; Unity resolves Addressables, URP, and the test framework from registry dependencies.
+Use this manifest to install UI Service 2.0.0 after publication. Unity resolves Addressables, URP, and the performance test framework from the package dependencies.
 
 ```json
 {
   "dependencies": {
-    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.10",
-    "com.gamelovers.uiservice": "https://github.com/CoderGamester/Unity-UiService.git#1.3.0"
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.ugui": "2.0.0",
+    "com.gamelovers.uiservice": "https://github.com/CoderGamester/Unity-UiService.git#2.0.0"
   }
 }
 ```
 
+[Upgrading from 1.3.0](docs/getting-started.md#upgrading-from-130) covers replacing the old safe-area component.
+
 ## First success: PrefabRegistry
 
-Create a `PrefabRegistryUiConfigs` asset from `Create/GameLovers UiService/UiConfigs/PrefabRegistry`, add your presenter prefab, then initialize and dispose one service owner:
+Import **TMP Essential Resources** from **Window → TextMeshPro**. Import **Basic UI Flow** through Package Manager and open its scene.
+
+The scene ships with a `StandaloneInputModule` on its EventSystem. Set **Active Input Handling** to **Both** in Player Settings and restart the Editor if prompted. To keep a New Input System-only project, replace that module on the scene's EventSystem with `InputSystemUIInputModule` and assign its default actions.
+
+Enter Play Mode and click **Open UI** to load a presenter from a prefab reference. This sample needs no Addressables configuration.
+
+To use the same flow in your scene, create a `PrefabRegistryUiConfigs` asset under **Create → GameLovers UiService → UiConfigs → PrefabRegistry**. Register a presenter prefab and assign the config to one bootstrap component. Pass a registry loader explicitly when creating the service.
 
 ```csharp
 using GameLovers.UiService;
@@ -51,7 +62,7 @@ public sealed class UiBootstrap : MonoBehaviour
 
     private void Awake()
     {
-        service = new UiService();
+        service = new UiService(new PrefabRegistryUiAssetLoader(configs));
         service.Init(configs);
     }
 

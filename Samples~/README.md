@@ -1,6 +1,6 @@
 # UI Service Samples
 
-> **Unity compatibility:** Minimum Unity version `6000.0`; reference streams are `6000.0.x`, `6000.3.x`, and `6000.5.x`. UI Service is **URP-only**. See the [package compatibility matrix](../README.md#unity-compatibility).
+> **Unity compatibility:** UI Service is **URP-only**. See the [package compatibility matrix](../README.md#unity-compatibility).
 
 This folder contains example implementations demonstrating the **feature composition** pattern of the UI Service.
 
@@ -562,7 +562,7 @@ public class MyPresenter : UiPresenter { }
 - `BlurredModalPresenter.cs/.prefab` - Carries `UiBackdropBlurPresenterFeature`
 - `StackedWorldPresenter.cs/.prefab` - Carries `UiCameraStackFeature` + a child overlay Camera
 - `OverlayHudPresenter.cs/.prefab` - Plain Overlay at Layer 0, for the hazard demo
-- `Editor/UrpRenderingSampleSetup.cs` - Installs the renderer feature on import
+- `Editor/UrpRenderingSampleSetup.cs` - Adds the renderer feature through the Tools menu
 
 **Demonstrates:**
 - `UiBackdropBlurPresenterFeature` blurring the world behind a modal
@@ -571,8 +571,7 @@ public class MyPresenter : UiPresenter { }
   Layer **20**, because Overlay composites after all URP rendering. No runtime fix exists.
 - Blur look authored on the Renderer asset (one project-wide art decision), not per presenter
 
-**Requires URP.** The sample auto-installs `UiBackdropBlurRendererFeature` onto every Renderer asset the
-active URP pipeline uses; without it the blur silently does nothing. Manual fallback:
+**Requires URP and the Input System package.** Add `UiBackdropBlurRendererFeature` using
 **Tools > GameLovers > Samples > Urp Rendering > Add Backdrop Blur Renderer Feature**.
 
 See [UrpRendering/README.md](UrpRendering/README.md) for the full walkthrough.
@@ -649,9 +648,11 @@ The sample will:
 
 | Project Setting | What Works |
 |-----------------|------------|
-| Legacy Input Manager | ✅ Buttons work via `StandaloneInputModule` |
-| New Input System | ✅ Buttons work via `InputSystemUIInputModule` |
-| Both | ✅ Either module works |
+| Legacy Input Manager | The scenes with `StandaloneInputModule` are ready to use. |
+| New Input System | For scenes with `StandaloneInputModule`, replace it on the EventSystem with `InputSystemUIInputModule` and assign default actions. |
+| Both | The scenes with `StandaloneInputModule` are ready to use. |
+
+The URP Rendering sample configures the appropriate input module when the scene starts. It requires the Input System package.
 
 ---
 

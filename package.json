@@ -8,9 +8,12 @@
   "description": "URP-only UI orchestration: presenter lifecycles, UI sets, uGUI and UI Toolkit support, and PrefabRegistry, Resources, or Addressables loading.",
   "dependencies": {
     "com.unity.addressables": "2.6.0",
-    "com.cysharp.unitask": "2.5.10",
+    "com.cysharp.unitask": "2.5.11",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
     "com.unity.render-pipelines.universal": "17.0.1",
-    "com.unity.test-framework.performance": "3.5.0"
+    "com.unity.test-framework.performance": "3.5.0",
+    "com.unity.ugui": "2.0.0"
   },
   "type": "library",
   "hideInEditor": false,
@@ -62,7 +65,7 @@
     },
     {
       "displayName": "URP Rendering",
-      "description": "URP camera stacking and backdrop blur presenter features, plus the layer-ordering hazard between Screen Space - Overlay and Screen Space - Camera. Requires URP; auto-installs UiBackdropBlurRendererFeature onto your Renderer asset on import.",
+      "description": "URP camera stacking and backdrop blur. Requires the Input System package. Add the backdrop blur feature to the active URP Renderer from the Tools menu.",
       "path": "Samples~/UrpRendering"
     }
   ]

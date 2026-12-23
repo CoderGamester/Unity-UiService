@@ -24,6 +24,7 @@ namespace GameLovers.UiService
 		private List<PresenterFeatureBase> _features;
 		private UniTaskCompletionSource _openTransitionCompletion;
 		private UniTaskCompletionSource _closeTransitionCompletion;
+		private uint _openRevision;
 
 		/// <summary>
 		/// The instance address that uniquely identifies this presenter instance.
@@ -102,6 +103,7 @@ namespace GameLovers.UiService
 		/// </summary>
 		internal void InternalOpen()
 		{
+			_openRevision++;
 			InternalOpenProcessAsync().Forget();
 		}
 
@@ -141,7 +143,9 @@ namespace GameLovers.UiService
 
 		private async UniTask InternalCloseProcessAsync(bool destroy)
 		{
-			_closeTransitionCompletion = new UniTaskCompletionSource();
+			var openRevision = _openRevision;
+			var completion = new UniTaskCompletionSource();
+			_closeTransitionCompletion = completion;
 
 			NotifyFeaturesClosing();
 			OnClosed();
@@ -151,17 +155,23 @@ namespace GameLovers.UiService
 			// Using implicit bool conversion which is safe even for destroyed objects
 			if (!this)
 			{
-				_closeTransitionCompletion.TrySetResult();
+				completion.TrySetResult();
 				return;
 			}
 
 			// Await all feature close transitions
 			await WaitForCloseTransitionsAsync();
 
-			// Check again after await - object may have been destroyed during the wait
 			if (!this)
 			{
-				_closeTransitionCompletion?.TrySetResult();
+				completion.TrySetResult();
+				return;
+			}
+
+			// A reopen owns visibility from this point, even when the previous close requested destruction.
+			if (openRevision != _openRevision)
+			{
+				completion.TrySetResult();
 				return;
 			}
 
@@ -171,9 +181,9 @@ namespace GameLovers.UiService
 			// Always notify - consistent lifecycle for all presenters
 			OnCloseTransitionCompleted();
 
-			_closeTransitionCompletion.TrySetResult();
+			completion.TrySetResult();
 
-			if (destroy)
+			if (destroy && this && openRevision == _openRevision)
 			{
 				// UI Service calls the Addressables.UnloadAsset that unloads the asset from the memory and destroys the game object
 				_uiService.UnloadUi(GetType(), InstanceAddress);
