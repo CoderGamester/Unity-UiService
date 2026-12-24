@@ -10,32 +10,7 @@ using TMPro;
 
 namespace GameLovers.UiService.Examples
 {
-	/// <summary>
-	/// Example demonstrating different UI asset loading strategies:
-	/// PrefabRegistry, Addressables, and Resources.
-	/// 
-	/// STRATEGY SETUP GUIDE:
-	/// 
-	/// 1. PREFAB REGISTRY (works immediately - no setup required)
-	///    - Uses direct prefab references stored in the config asset
-	///    - Best for: Samples, prototyping, small projects
-	/// 
-	/// 2. RESOURCES (works immediately after sample import)
-	///    - Loads prefabs from the Resources folder
-	///    - The sample includes a Resources/ExamplePresenter.prefab ready to use
-	///    - Address in config = path relative to Resources folder (e.g., "ExamplePresenter")
-	/// 
-	/// 3. ADDRESSABLES (requires additional setup)
-	///    To make Addressables work:
-	///    a) Open Window > Asset Management > Addressables > Groups
-	///    b) If no Addressable Groups exist, click "Create Addressables Settings"
-	///    c) Find the ExamplePresenter.prefab in the sample folder
-	///    d) Check the "Addressable" checkbox in the prefab's Inspector
-	///    e) Set the address to "ExamplePresenter" (must match the config)
-	///    f) For Play Mode: Window > Asset Management > Addressables > Groups > Play Mode Script
-	///       - Select "Use Asset Database (fastest)" for editor testing
-	///    g) For builds: Build the Addressables catalog before building the player
-	/// </summary>
+	// See the sample README for loader setup.
 	public class AssetLoadingExample : MonoBehaviour
 	{
 		public enum LoadingStrategy { PrefabRegistry, Addressables, Resources }

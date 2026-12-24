@@ -49,7 +49,7 @@ Import **TMP Essential Resources** from **Window → TextMeshPro**. Import **Bas
 
 The scene ships with a `StandaloneInputModule` on its EventSystem. Set **Active Input Handling** to **Both** in Player Settings and restart the Editor if prompted. To keep a New Input System-only project, replace that module on the scene's EventSystem with `InputSystemUIInputModule` and assign its default actions.
 
-Enter Play Mode and click **Open UI** to load a presenter from a prefab reference. This sample needs no Addressables configuration.
+Enter Play Mode and click **Open** to show the presenter loaded from a prefab reference. This sample needs no Addressables configuration.
 
 To use the same flow in your scene, create a `PrefabRegistryUiConfigs` asset under **Create → GameLovers UiService → UiConfigs → PrefabRegistry**. Register a presenter prefab and assign the config to one bootstrap component. Pass a registry loader explicitly when creating the service.
 
