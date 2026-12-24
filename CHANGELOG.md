@@ -4,6 +4,14 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html)
 
+## [Unreleased]
+
+**Fixed**:
+- Fixed the Basic UI Flow sample’s unload warning on quit when Unity has already destroyed a presenter.
+
+**Docs**:
+- The install example follows the release branch and shows how to pin a specific version.
+
 ## [2.0.0] - 2026-12-23
 
 **New**:
