@@ -1,5 +1,7 @@
 # Asset Loading Strategies Sample
 
+> **Unity compatibility:** UI Service is **URP-only**. See the [package compatibility matrix](../../README.md#unity-compatibility).
+
 This sample demonstrates different UI asset loading strategies: PrefabRegistry, Addressables, and Resources.
 
 ## Design Philosophy

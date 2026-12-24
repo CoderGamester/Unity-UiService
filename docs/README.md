@@ -1,5 +1,7 @@
 # UI Service Documentation
 
+> **Unity compatibility:** UI Service is **URP-only**. See the [package compatibility matrix](../README.md#unity-compatibility).
+
 Welcome to the GameLovers UI Service documentation. This guide covers everything you need to know to effectively use the UI Service in your Unity projects.
 
 ## Quick Navigation
@@ -84,7 +86,10 @@ Runtime/
 │   ├── AnimationDelayFeature.cs
 │   └── UiToolkitPresenterFeature.cs
 ├── Views/                 # Helper components
-│   ├── SafeAreaHelperView.cs
+│   ├── SafeAreaContainer.cs
+│   ├── SafeAreaPanelView.cs
+│   ├── SafeAreaMath.cs
+│   ├── SurfaceOrientation.cs
 │   ├── NonDrawingView.cs
 │   ├── AdjustScreenSizeFitterView.cs
 │   └── InteractableTextView.cs
@@ -106,4 +111,3 @@ See [CHANGELOG.md](../CHANGELOG.md) for version history and release notes.
 ## Contributing
 
 See the main [README.md](../README.md) for contribution guidelines.
-

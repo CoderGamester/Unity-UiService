@@ -10,13 +10,17 @@
 # package-local gates the release driver enforces, run before the merge rather
 # than after it.
 #
-# WHY IT IS SAFE TO SHIP IN A PACKAGE REPO
-# Verified against upm 9.31.1 with a positive control: `.github/` is excluded
-# from the packed tarball automatically, even when it is not gitignored, while a
-# non-ignored control file at the package root IS packed. (Older packers did not
-# exclude it — the published googlesheetimporter 0.7.2 asset still contains
-# `package/.github/workflows/openai.yml`.) So no `.npmignore` is required. If
-# that ever regresses, `G24` will surface it as an unexpected added file.
+# THIS FILE MUST STAY OUT OF THE PUBLISHED TARBALL
+# `.github/` IS packed by default — the published googlesheetimporter 0.7.2 asset
+# still contains `package/.github/workflows/openai.yml`. Each package therefore
+# lists `.github/` in its `.gitignore`, which Unity's packer uses as its
+# pack-ignore list; git keeps tracking the file regardless, since .gitignore does
+# not untrack existing paths. Measured on a real clone: 434 -> 433 entries,
+# `.github` 1 -> 0, `Runtime` unchanged.
+#
+# Do NOT verify this on a copy with `.git` removed: the packer behaves differently
+# without a repo and reports `.github` as excluded when it is not. `G24` also
+# surfaces it as an unexpected added file if the ignore line is ever dropped.
 #
 # WHAT IT DOES NOT CHECK
 # Only gates decidable from the package directory plus the base ref, so the check
@@ -31,6 +35,7 @@ name: release-preflight
 on:
   pull_request:
     branches: [master]
+    types: [opened, synchronize, reopened, closed]
 
 permissions:
   contents: read
@@ -41,30 +46,42 @@ concurrency:
 
 jobs:
   preflight:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
+      # `lfs: true` is load-bearing, not a nicety. The default (false) leaves every
+      # LFS-tracked file as a ~130-byte pointer stub, which would make G28 fail on
+      # every PR. With it on, G28 becomes a genuine check that the LFS objects are
+      # FETCHABLE from the remote — the exact failure that hit uiservice, where the
+      # working tree held stubs while the published 1.2.1 had real content.
       - name: Check out the package
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          lfs: true
           persist-credentials: false
 
       # The gate logic is shared rather than vendored into six repos, so there is
-      # one source of truth. `ref` is explicit: actions/checkout defaults to the
-      # target repo's DEFAULT branch (master), where the tooling does not exist
-      # yet — omitting it fails with "No such file or directory". Retarget this to
-      # master once the skill is merged there.
+      # one source of truth. Pinning its full commit keeps an unchanged package PR
+      # reproducible when Frameworks/develop advances; the installer performs
+      # intentional snapshot updates across all package repositories.
       - name: Check out the release tooling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: CoderGamester/Frameworks
-          ref: develop
+          # Immutable tooling snapshot. Update intentionally through
+          # `release.py install-preflight`, never by following a moving branch.
+          ref: be8c147f3d12d94a4055d556ffdc0a26e077e5ec
           path: .release-tooling
           sparse-checkout: .claude/skills/unity-package-release/scripts
           persist-credentials: false
 
+      - name: Assert the release tooling checkout
+        run: |
+          test -f .release-tooling/.claude/skills/unity-package-release/scripts/release.py
+
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -72,3 +89,42 @@ jobs:
         run: |
           python3 .release-tooling/.claude/skills/unity-package-release/scripts/release.py \
             preflight-pr --path . --base "origin/${{ github.base_ref }}"
+
+  # GITHUB_TOKEN cannot dispatch into another repository. Add a fine-grained
+  # FRAMEWORKS_DISPATCH_TOKEN secret (Contents: read/write on Frameworks) to each
+  # package repository to activate this hand-off. A missing token is reported as
+  # a warning rather than turning an already-merged release PR red.
+  notify-release:
+    if: github.event.action == 'closed' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify the host release workflow
+        env:
+          DISPATCH_TOKEN: ${{ secrets.FRAMEWORKS_DISPATCH_TOKEN }}
+          PACKAGE_REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          if [ -z "$DISPATCH_TOKEN" ]; then
+            echo "::warning::FRAMEWORKS_DISPATCH_TOKEN is not configured; skipping host release notification."
+            exit 0
+          fi
+
+          case "$PACKAGE_REPOSITORY" in
+            Unity-GameData) package=gamedata ;;
+            Unity-GoogleSheet-Importer) package=googlesheetimporter ;;
+            Unity-MobileServices) package=mobileservices ;;
+            Unity-Services) package=services ;;
+            Statechart-HFSM) package=statechart ;;
+            Unity-UiService) package=uiservice ;;
+            *)
+              echo "::error::Unknown package repository: $PACKAGE_REPOSITORY"
+              exit 1
+              ;;
+          esac
+
+          payload=$(printf '{"event_type":"upm-release","client_payload":{"package":"%s","phase":"status"}}' "$package")
+          curl --fail-with-body --location --request POST \
+            --url https://api.github.com/repos/CoderGamester/Frameworks/dispatches \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $DISPATCH_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --data "$payload"

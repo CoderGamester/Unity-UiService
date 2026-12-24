@@ -1,8 +1,11 @@
 # URP Rendering Sample
 
+> **Unity compatibility:** UI Service is **URP-only**. See the [package compatibility matrix](../../README.md#unity-compatibility).
+
 Demonstrates the two URP-only presenter features and the one layering hazard they introduce.
 
-Open `UrpRendering.unity` and press Play. Three spinning cubes give you something to render UI against.
+Install the Input System package before importing this sample. Set up the renderer feature below, then open
+`UrpRendering.unity` and press Play. Three spinning cubes show the difference between the render modes.
 
 | Button | What it shows |
 |---|---|
@@ -11,18 +14,14 @@ Open `UrpRendering.unity` and press Play. Three spinning cubes give you somethin
 | **Overlay HUD (Layer 0)** | The layering hazard, below |
 | **Close All** | Closes everything; the blur lifts when the last blur presenter hides |
 
-## Setup is automatic
+## Set up the renderer
 
-`UiBackdropBlurRendererFeature` has to be on your URP Renderer asset or the blur does nothing. The sample
-installs it for you on import — `Editor/UrpRenderingSampleSetup.cs` adds it to every Renderer asset your
-active URP pipeline uses, and it's idempotent, so re-imports are silent no-ops.
+The blur requires `UiBackdropBlurRendererFeature` on your URP Renderer asset. Choose **Tools → GameLovers →
+Samples → Urp Rendering → Add Backdrop Blur Renderer Feature** to add it to each Renderer asset in the active
+URP pipeline. The command keeps any existing feature. For a single Renderer asset, select it in the Inspector
+and choose **Add Renderer Feature → UiBackdropBlurRendererFeature**.
 
-**Manual fallback** if it didn't run: **Tools → GameLovers → Samples → Urp Rendering → Add Backdrop Blur
-Renderer Feature**. Or do it by hand: select your Universal **Renderer** asset (not the Pipeline asset) →
-**Add Renderer Feature** → `UiBackdropBlurRendererFeature`.
-
-**To undo**: remove the feature from the Renderer asset. The sample never touches anything else in your
-project settings.
+To undo the setup, remove the feature from the Renderer assets where you added it.
 
 ## The layering hazard this sample exists to show
 
@@ -81,7 +80,7 @@ UrpRenderingConfigs.asset           # PrefabRegistryUiConfigs — no Addressable
 BlurredModalPresenter.cs/.prefab    # + UiBackdropBlurPresenterFeature
 StackedWorldPresenter.cs/.prefab    # + UiCameraStackFeature and a child overlay Camera
 OverlayHudPresenter.cs/.prefab      # Plain Overlay, Layer 0, for the hazard demo
-Editor/UrpRenderingSampleSetup.cs   # Installs the renderer feature on import
+Editor/UrpRenderingSampleSetup.cs   # Adds the renderer feature through the Tools menu
 ```
 
 This sample uses `PrefabRegistryUiConfigs`, so it needs no Addressables setup.

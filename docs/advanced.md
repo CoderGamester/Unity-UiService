@@ -14,16 +14,82 @@ This document covers advanced features including performance optimization and he
 
 Built-in components for common UI needs.
 
-### SafeAreaHelperView
+### Required UI Toolkit elements
 
-Automatically adjusts UI for device safe areas (notches, Dynamic Island, rounded corners).
+Use `Require<T>` from `GameLovers.UiService.Views` when a named UXML element is required by a view:
 
 ```csharp
-// Add to any RectTransform that should respect safe areas
-gameObject.AddComponent<SafeAreaHelperView>();
+using GameLovers.UiService.Views;
+using UnityEngine.UIElements;
+
+Button accept = root.Require<Button>("accept");
 ```
 
-**Use for:** Header bars, bottom navigation, fullscreen content that shouldn't be obscured.
+The query stays inside the supplied visual tree. A missing element or type mismatch throws an error naming the tree, requested element, and expected type. Use Unity's `Q<T>` for optional elements. Reacquire bindings when a `UIDocument` recreates its tree.
+
+### SafeAreaContainer (UI Toolkit)
+
+Use `SafeAreaContainer` as the full-panel content root of a screen-space `UIDocument`. It reads `UnityEngine.Device.Screen.safeArea`, converts pixels through the panel's `scaledPixelsPerPoint`, and applies the four insets as padding. It reacts to geometry changes and checks for device changes about every 100 ms while attached to a runtime panel. Edit Mode and UI Builder panels remain uninset.
+
+```xml
+<ui:UXML xmlns:ui="UnityEngine.UIElements"
+         xmlns:views="GameLovers.UiService.Views">
+    <ui:VisualElement class="screen-background" />
+    <views:SafeAreaContainer class="safe-area">
+        <ui:VisualElement class="safe-area__content">
+            <!-- HUD controls -->
+        </ui:VisualElement>
+    </views:SafeAreaContainer>
+</ui:UXML>
+```
+
+```css
+.screen-background {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.safe-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.safe-area__content {
+    position: relative;
+    flex-grow: 1;
+}
+```
+
+Keep edge-to-edge backgrounds outside the container. Put absolute-positioned controls inside the relatively positioned, growing content child so their offsets resolve from the safe content bounds.
+
+### SafeAreaPanelView (uGUI)
+
+Add `SafeAreaPanelView` to a full-parent stretched `RectTransform`. It maps all four device safe-area edges to normalized anchors, clears offsets, and keeps checking while enabled so a safe-area change is applied even when the screen resolution stays the same.
+
+```csharp
+// Stretch a child under a screen-space canvas, then:
+gameObject.AddComponent<SafeAreaPanelView>();
+```
+
+Keep edge-to-edge backgrounds outside this rect and parent inset HUD controls beneath it. The component applies only in Play Mode.
+
+### SurfaceOrientation (arrangement)
+
+Use `SurfaceOrientationResolver.Resolve` to pick a one-column or side-by-side arrangement from the measured surface. `Automatic` follows the surface shape (wider-than-tall resolves Landscape; square and unmeasurable surfaces resolve Portrait), while `ForcePortrait` and `ForceLandscape` ignore the surface. Arrangement follows surface shape rather than `Screen.orientation`, so tablets, foldables, and split-view resolve correctly.
+
+```csharp
+SurfaceOrientation orientation = SurfaceOrientationResolver.Resolve(SurfaceOrientationMode.Automatic, width, height);
+if (orientation == SurfaceOrientation.Landscape)
+{
+    // Side-by-side columns.
+}
+```
 
 ### NonDrawingView
 

@@ -4,6 +4,38 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html)
 
+## [2.0.0] - 2026-12-23
+
+**New**:
+- Added `VisualElement.Require<T>(name)` for scoped, required UXML bindings with errors that identify the tree, element name, and expected type.
+- Added `SafeAreaContainer` for UI Toolkit and `SafeAreaPanelView` for uGUI as self-contained, screen-space safe-area containers.
+- Added backend-agnostic surface, placement, input-routing, follow-target, billboard, and distance-visibility contracts for screen and world UI.
+- Added `IUiSurface` ordering resolution through an explicit component, a child `Canvas`, or a `UIDocument`.
+- Added `IUiPlacement` so a presenter can be instantiated under the screen root, a world root, or a caller-supplied follow target.
+- Added `IUiInputRouter` and `EventSystemUiInputRouter` so the package can establish raycaster and world-camera prerequisites while the consumer keeps ownership of the input module.
+- Added `SafeAreaMath` as the single owner of safe-area anchor/inset math shared by the uGUI and UI Toolkit containers, with guards for degenerate and non-finite inputs.
+- Added `SurfaceOrientationMode`, `SurfaceOrientation`, and `SurfaceOrientationResolver` so screens can pick a stacked or side-by-side arrangement from the measured surface shape.
+
+**Changed**:
+- Safe-area containers now resolve anchors and insets through the shared `SafeAreaMath` core.
+- Safe-area containers refresh while attached/enabled, including safe-area changes without a resolution change and uGUI re-enable.
+- Confirmed package and sample compilation on Unity 6000.0.87f1, 6000.3.31f1, and 6000.7.1f1. The minimum Unity version remains 6000.0.
+- UI config editors now preserve and expose render space and hierarchy placement, and synchronize ordering through the selected surface backend.
+- The URP Rendering sample adds the backdrop blur feature through an explicit menu action.
+- Declared the Animation, UI Toolkit, and uGUI dependencies and raised the UniTask minimum to 2.5.11 for Unity 6.7.
+
+**Fixed**:
+- Reopening a presenter during its close delay keeps it visible and prevents the superseded close from unloading it.
+- Canceling or disposing during an Addressables load releases the instantiate handle. The service returns any instance that arrives after cancellation to the loader that created it.
+- Restored script references in the UI Sets and URP Rendering samples and corrected presenter type resolution in UI Sets.
+- Sample drivers dispose their UI services when their scenes are destroyed. The Delayed Presenter sample uses its own intro animation.
+
+**Migration**:
+- Replace `SafeAreaHelperView` manually in existing scenes and prefabs. For uGUI, put `SafeAreaPanelView` on a full-parent stretched `RectTransform` and move screen content inside it. For UI Toolkit, wrap screen content in `SafeAreaContainer`. Review layouts that used the old per-edge flags or point anchors.
+
+**Docs**:
+- Show how to open a presenter from a prefab registry without configuring Addressables and how to set up input in a sample scene.
+
 ## [1.3.0] - 2026-08-04
 
 **New**:

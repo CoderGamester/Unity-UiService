@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using GameLovers.UiService.Rendering;
 using UnityEditor;
@@ -9,8 +8,7 @@ using UnityEngine.Rendering.Universal;
 namespace GameLovers.UiService.Examples.Editor
 {
 	/// <summary>
-	/// Adds <see cref="UiBackdropBlurRendererFeature"/> to every Universal Renderer asset the active URP
-	/// pipeline uses, so the sample's blur works on first import instead of silently doing nothing.
+	/// Adds <see cref="UiBackdropBlurRendererFeature"/> to the active URP pipeline's Renderer assets on request.
 	/// </summary>
 	/// <remarks>
 	/// Replicates URP's own <c>ScriptableRendererDataEditor.AddComponent</c>, which is internal: the
@@ -22,40 +20,20 @@ namespace GameLovers.UiService.Examples.Editor
 		private const string MenuPath = "Tools/GameLovers/Samples/Urp Rendering/Add Backdrop Blur Renderer Feature";
 
 		[MenuItem(MenuPath)]
-		public static void MenuAddRendererFeature() => Run(silent: false);
-
-		internal static void RunSilent() => Run(silent: true);
-
-		[InitializeOnLoadMethod]
-		private static void OnDomainReload()
-		{
-			// The post-processor below compiles AFTER the import batch that delivers it, so it misses its
-			// own first invocation. Asset edits are also unsafe during the InitializeOnLoad phase.
-			EditorApplication.delayCall += RunSilent;
-		}
-
-		private static void Run(bool silent)
+		public static void MenuAddRendererFeature()
 		{
 			if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset pipeline)
 			{
-				if (!silent)
-				{
-					Debug.LogWarning("Urp Rendering sample: the active render pipeline is not URP, so there is" +
-						" no Renderer asset to add the backdrop blur feature to.");
-				}
-
+				Debug.LogWarning("Urp Rendering sample: the active render pipeline is not URP, so there is" +
+					" no Renderer asset to add the backdrop blur feature to.");
 				return;
 			}
 
 			var rendererDataList = FindRendererData(pipeline);
 			if (rendererDataList.Count == 0)
 			{
-				if (!silent)
-				{
-					Debug.LogWarning("Urp Rendering sample: could not resolve any Renderer asset from the active" +
-						$" URP pipeline asset '{pipeline.name}'.");
-				}
-
+				Debug.LogWarning("Urp Rendering sample: could not resolve any Renderer asset from the active" +
+					$" URP pipeline asset '{pipeline.name}'.");
 				return;
 			}
 
@@ -74,7 +52,7 @@ namespace GameLovers.UiService.Examples.Editor
 				Debug.Log($"Urp Rendering sample: added {nameof(UiBackdropBlurRendererFeature)} to {added}" +
 					" Renderer asset(s). The sample's blurred modal will now render.");
 			}
-			else if (!silent)
+			else
 			{
 				Debug.Log($"Urp Rendering sample: {nameof(UiBackdropBlurRendererFeature)} is already present on" +
 					" every Renderer asset -- nothing to do.");
@@ -147,20 +125,4 @@ namespace GameLovers.UiService.Examples.Editor
 		}
 	}
 
-	internal sealed class UrpRenderingSampleAssetPostprocessor : AssetPostprocessor
-	{
-		private const string MarkerSegment = "/UrpRendering/";
-
-		private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] movedTo, string[] movedFrom)
-		{
-			foreach (var path in imported)
-			{
-				if (path.IndexOf(MarkerSegment, StringComparison.Ordinal) >= 0)
-				{
-					EditorApplication.delayCall += UrpRenderingSampleSetup.RunSilent;
-					return;
-				}
-			}
-		}
-	}
 }

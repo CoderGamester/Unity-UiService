@@ -25,6 +25,7 @@ namespace GameLovers.UiService
 		internal static UiService CurrentService { get; private set; }
 		
 		private readonly IUiAssetLoader _assetLoader;
+		private readonly CancellationTokenSource _loadLifetime = new ();
 		private readonly IDictionary<Type, UiConfig> _uiConfigs = new Dictionary<Type, UiConfig>();
 		private readonly IList<UiInstanceId> _visibleUiList = new List<UiInstanceId>();
 		private readonly IDictionary<int, UiSetConfig> _uiSets = new Dictionary<int, UiSetConfig>();
@@ -32,8 +33,10 @@ namespace GameLovers.UiService
 
 		private readonly IReadOnlyDictionary<int, UiSetConfig> _uiSetsReadOnly;
 		private readonly IReadOnlyList<UiInstanceId> _visiblePresentersReadOnly;
+		private readonly IUiInputRouter _inputRouter;
 
 		private Transform _uiParent;
+		private IUiPlacement _placement;
 		private bool _disposed;
 
 		/// <inheritdoc />
@@ -45,8 +48,23 @@ namespace GameLovers.UiService
 		public UiService() : this(new AddressablesUiAssetLoader()) { }
 
 		public UiService(IUiAssetLoader assetLoader)
+			: this(assetLoader, null, null)
+		{
+		}
+
+		public UiService(IUiAssetLoader assetLoader, IUiPlacement placement)
+			: this(assetLoader, placement, null)
+		{
+		}
+
+		public UiService(
+			IUiAssetLoader assetLoader,
+			IUiPlacement placement,
+			IUiInputRouter inputRouter)
 		{
 			_assetLoader = assetLoader;
+			_placement = placement;
+			_inputRouter = inputRouter;
 			
 			// Set static reference for editor/debugging access
 			CurrentService = this;
@@ -95,7 +113,10 @@ namespace GameLovers.UiService
 				AddUiSet(set);
 			}
 
+			ValidateSetPlacements();
+
 			_uiParent = new GameObject("Ui").transform;
+			_placement ??= new DefaultUiPlacement(_uiParent);
 
 			_uiParent.gameObject.AddComponent<UiServiceMonoComponent>();
 			Object.DontDestroyOnLoad(_uiParent.gameObject);
@@ -203,8 +224,7 @@ namespace GameLovers.UiService
 			}
 			instanceList.Add(new UiInstance(type, instanceAddress, ui));
 			
-			// Ensure Canvas sorting order matches layer
-			EnsureCanvasSortingOrder(ui.gameObject, layer);
+			ApplySurfaceOrder(ui, layer);
 
 			ui.Init(this, instanceAddress);
 
@@ -299,14 +319,28 @@ namespace GameLovers.UiService
 			return await LoadUiAsync(typeof(T), openAfter, cancellationToken) as T;
 		}
 
+		/// <summary>
+		/// Loads a presenter under a runtime target when its configuration uses follow-target placement.
+		/// </summary>
+		/// <remarks>
+		/// Deliberately absent from <see cref="IUiService"/>. A follow target is a caller-supplied
+		/// runtime reference that no set-driven or type-driven load can supply, so it stays on the
+		/// concrete service alongside the other instance-address overloads.
+		/// </remarks>
+		public async UniTask<T> LoadUiAsync<T>(
+			Transform followTarget,
+			bool openAfter = false,
+			CancellationToken cancellationToken = default) where T : UiPresenter
+		{
+			var config = GetLoadConfig(typeof(T));
+			return await LoadUiAsync(typeof(T), config.Address, followTarget, openAfter, cancellationToken) as T;
+		}
+
 		/// <inheritdoc />
 		public async UniTask<UiPresenter> LoadUiAsync(Type type, bool openAfter = false, CancellationToken cancellationToken = default)
 		{
-			// Use config.Address as the default/singleton instance address to ensure consistency with UI set operations. ResolveInstanceAddress is only for existing instances
-			if (!_uiConfigs.TryGetValue(type, out var config))
-			{
-				throw new KeyNotFoundException($"The UiConfig of type {type} was not added to the service. Call {nameof(AddUiConfig)} first");
-			}
+			// The default address must agree with the address used by UI sets.
+			var config = GetLoadConfig(type);
 			return await LoadUiAsync(type, config.Address, openAfter, cancellationToken);
 		}
 		
@@ -320,11 +354,27 @@ namespace GameLovers.UiService
 		/// <returns>A task that completes with the loaded UI</returns>
 		public async UniTask<UiPresenter> LoadUiAsync(Type type, string instanceAddress, bool openAfter = false, CancellationToken cancellationToken = default)
 		{
-			if (!_uiConfigs.TryGetValue(type, out var config))
-			{
-				throw new KeyNotFoundException($"The UiConfig of type {type} was not added to the service. Call {nameof(AddUiConfig)} first");
-			}
+			return await LoadUiAsync(type, instanceAddress, null, openAfter, cancellationToken);
+		}
 
+		/// <summary>
+		/// Loads a UI presenter using a runtime target when its config uses follow-target placement.
+		/// </summary>
+		/// <param name="type">The type of UI presenter to load.</param>
+		/// <param name="instanceAddress">The address that identifies this presenter instance.</param>
+		/// <param name="followTarget">The runtime parent required by follow-target placement.</param>
+		/// <param name="openAfter">Whether to open the presenter after loading it.</param>
+		/// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
+		/// <returns>A task that completes with the loaded presenter.</returns>
+		public async UniTask<UiPresenter> LoadUiAsync(
+			Type type,
+			string instanceAddress,
+			Transform followTarget,
+			bool openAfter = false,
+			CancellationToken cancellationToken = default)
+		{
+			var config = GetLoadConfig(type);
+			cancellationToken.ThrowIfCancellationRequested();
 			var instanceId = new UiInstanceId(type, instanceAddress);
 			
 			if (TryFindPresenter(type, instanceAddress, out var existingUi))
@@ -334,8 +384,20 @@ namespace GameLovers.UiService
 				return existingUi;
 			}
 
-			// Parent directly to _uiParent - no layer GameObjects needed
-			var gameObject = await _assetLoader.InstantiatePrefab(config, _uiParent, cancellationToken);
+			var lifetimeToken = _loadLifetime.Token;
+			using var linkedCancellation = cancellationToken.CanBeCanceled
+				? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetimeToken)
+				: null;
+			var loadToken = linkedCancellation?.Token ?? lifetimeToken;
+			var parent = ResolvePlacement(config.Placement, followTarget);
+			loadToken.ThrowIfCancellationRequested();
+			var gameObject = await _assetLoader.InstantiatePrefab(config, parent, loadToken);
+
+			if (loadToken.IsCancellationRequested)
+			{
+				_assetLoader.UnloadAsset(gameObject);
+				loadToken.ThrowIfCancellationRequested();
+			}
 
 			// Double check if the same UiPresenter was already loaded. This can happen if the coder spam calls LoadUiAsync
 			if (TryFindPresenter(type, instanceAddress, out var uiDouble))
@@ -349,6 +411,7 @@ namespace GameLovers.UiService
 
 			gameObject.SetActive(false);
 			AddUi(uiPresenter, config.Layer, instanceAddress, openAfter);
+			ValidateSurfaceSpace(uiPresenter, config.Space);
 
 			return uiPresenter;
 		}
@@ -626,6 +689,19 @@ namespace GameLovers.UiService
 				CurrentService = null;
 			}
 
+			try
+			{
+				_loadLifetime.Cancel();
+			}
+			catch (AggregateException exception)
+			{
+				Debug.LogWarning($"UI load cancellation failed during disposal: {exception.Message}");
+			}
+			finally
+			{
+				_loadLifetime.Dispose();
+			}
+
 			// Close all visible UI
 			CloseAllUi();
 
@@ -687,16 +763,72 @@ namespace GameLovers.UiService
 			return false;
 		}
 
-		private void EnsureCanvasSortingOrder(GameObject gameObject, int layer)
+		private void ApplySurfaceOrder(UiPresenter presenter, int layer)
 		{
-			if (gameObject.TryGetComponent<Canvas>(out var canvas))
+			if (UiSurfaceResolver.TryResolve(presenter.gameObject, out var surface))
 			{
-				canvas.sortingOrder = layer;
+				surface.ApplyOrder(layer);
+				_inputRouter?.Prepare(presenter, surface);
+				return;
 			}
-			else if (gameObject.TryGetComponent<UnityEngine.UIElements.UIDocument>(out var document))
+
+			Debug.LogWarning(
+				$"[UiService] Presenter '{presenter.GetType().Name}' on GameObject '{presenter.gameObject.name}' has no UI surface. " +
+				$"Add a Canvas, UIDocument, or component implementing {nameof(IUiSurface)} so layer {layer} can be applied.",
+				presenter);
+		}
+
+		private Transform ResolvePlacement(UiPlacementSpace placement, Transform followTarget)
+		{
+			if (_placement != null)
 			{
-				document.sortingOrder = layer;
+				return _placement.Resolve(placement, followTarget);
 			}
+
+			if (placement == UiPlacementSpace.ScreenRoot)
+			{
+				return _uiParent;
+			}
+
+			throw new InvalidOperationException(
+				$"{nameof(UiService)} must be initialized before resolving {placement} placement.");
+		}
+
+		private void ValidateSetPlacements()
+		{
+			// A set load has no caller-supplied follow target, so a FollowTarget member could only
+			// fail later inside DefaultUiPlacement. Reject the combination at Init where the config
+			// author can still see which set and which presenter are wrong.
+			foreach (var set in _uiSets.Values)
+			{
+				foreach (var instanceId in set.UiInstanceIds)
+				{
+					if (!_uiConfigs.TryGetValue(instanceId.PresenterType, out var config) ||
+						config.Placement != UiPlacementSpace.FollowTarget)
+					{
+						continue;
+					}
+
+					throw new ArgumentException(
+						$"UiConfig for type '{instanceId.PresenterType.Name}' uses {nameof(UiPlacementSpace.FollowTarget)} " +
+						$"placement but belongs to UI set {set.SetId}. A set load cannot supply a follow target. " +
+						$"Load it directly through {nameof(LoadUiAsync)} or change its placement.");
+				}
+			}
+		}
+
+		private void ValidateSurfaceSpace(UiPresenter presenter, UiSurfaceSpace expectedSpace)
+		{
+			if (!UiSurfaceResolver.TryResolve(presenter.gameObject, out var surface) ||
+				surface.SurfaceSpace == expectedSpace)
+			{
+				return;
+			}
+
+			Debug.LogWarning(
+				$"[UiService] Presenter '{presenter.GetType().Name}' resolved as {surface.SurfaceSpace}, " +
+				$"but its UiConfig declares {expectedSpace}. Update the prefab or config so placement, ordering, and input agree.",
+				presenter);
 		}
 
 		private void OpenUi(UiInstanceId instanceId)
@@ -712,6 +844,21 @@ namespace GameLovers.UiService
 				presenter.InternalOpen();
 				_visibleUiList.Add(instanceId);
 			}
+		}
+
+		private UiConfig GetLoadConfig(Type type)
+		{
+			if (_disposed)
+			{
+				throw new ObjectDisposedException(nameof(UiService));
+			}
+
+			if (!_uiConfigs.TryGetValue(type, out var config))
+			{
+				throw new KeyNotFoundException($"The UiConfig of type {type} was not added to the service. Call {nameof(AddUiConfig)} first");
+			}
+
+			return config;
 		}
 
 		private async UniTask<UiPresenter> GetOrLoadUiAsync(Type type, string instanceAddress, CancellationToken cancellationToken = default)

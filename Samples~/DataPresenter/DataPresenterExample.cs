@@ -58,6 +58,7 @@ namespace GameLovers.UiService.Examples
 			_showMageButton?.onClick.RemoveListener(ShowMageData);
 			_showRogueButton?.onClick.RemoveListener(ShowRogueData);
 			_updateLowHealthButton?.onClick.RemoveListener(UpdateToLowHealth);
+			_uiService?.Dispose();
 		}
 
 		/// <summary>

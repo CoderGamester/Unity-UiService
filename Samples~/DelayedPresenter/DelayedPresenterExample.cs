@@ -38,6 +38,7 @@ namespace GameLovers.UiService.Examples
 		{
 			_openTimeDelayedButton?.onClick.RemoveListener(OpenTimeDelayedUi);
 			_openAnimatedButton?.onClick.RemoveListener(OpenAnimatedUi);
+			_uiService?.Dispose();
 		}
 
 		/// <summary>

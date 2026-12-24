@@ -55,6 +55,7 @@ namespace GameLovers.UiService.Examples
 			_closeButton?.onClick.RemoveListener(CloseUi);
 			_unloadButton?.onClick.RemoveListener(UnloadUi);
 			_loadAndOpenButton?.onClick.RemoveListener(LoadAndOpenUi);
+			_uiService?.Dispose();
 		}
 
 		/// <summary>

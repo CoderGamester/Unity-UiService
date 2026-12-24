@@ -1,5 +1,7 @@
 # Delayed UI Toolkit Sample
 
+> **Unity compatibility:** UI Service is **URP-only**. See the [package compatibility matrix](../../README.md#unity-compatibility).
+
 This sample demonstrates combining multiple features: delay transitions with UI Toolkit integration.
 
 ## Design Philosophy

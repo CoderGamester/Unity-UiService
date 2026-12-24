@@ -1,5 +1,7 @@
 # UI Toolkit Sample
 
+> **Unity compatibility:** UI Service is **URP-only**. See the [package compatibility matrix](../../README.md#unity-compatibility).
+
 This sample demonstrates UI Toolkit integration with the UI Service using `UiToolkitPresenterFeature`.
 
 ## Design Philosophy

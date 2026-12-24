@@ -1,5 +1,7 @@
 # Multi-Instance Sample
 
+> **Unity compatibility:** UI Service is **URP-only**. See the [package compatibility matrix](../../README.md#unity-compatibility).
+
 This sample demonstrates creating multiple instances of the same UI type, commonly used for popups and notifications.
 
 ## Design Philosophy
