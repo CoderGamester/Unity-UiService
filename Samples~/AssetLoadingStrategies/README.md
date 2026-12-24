@@ -15,13 +15,15 @@ Different projects have different asset management needs. The UI Service support
 
 ### Loading Strategies
 - **PrefabRegistry**: Works immediately after import. No setup required.
-- **Resources**: Works immediately. Uses `Resources/ExamplePresenter.prefab`.
+- **Resources**: Works immediately. Loads `Resources/ExamplePresenter.prefab` using the extensionless path `ExamplePresenter`.
 - **Addressables**: Requires setup (see below).
 
 ### Runtime Switching
 The dropdown allows switching strategies at runtime to compare behavior.
 
 ## How to Use
+
+If the project has no TextMeshPro resources yet, choose **Window > TextMeshPro > Import TMP Essential Resources**.
 
 1. **Import the sample** and open the `AssetLoadingStrategies.unity` scene.
 2. **Enter Play Mode** to test different strategies.
@@ -36,10 +38,12 @@ The dropdown allows switching strategies at runtime to compare behavior.
 To use the Addressables strategy:
 1. Open **Window > Asset Management > Addressables > Groups**.
 2. If no groups exist, click **Create Addressables Settings**.
-3. Find `ExamplePresenter.prefab` in the sample folder.
+3. Find `ExamplePresenter.prefab` at the root of the imported sample folder.
 4. Check the **Addressable** checkbox in the Inspector.
-5. Set the address to `ExamplePresenter` (must match the config).
-6. For testing: Set **Play Mode Script** to **Use Asset Database (fastest)**.
+5. Set the address to `ExamplePresenter.prefab` to match `AddressablesAssetLoadingConfigs.asset`.
+6. For Editor testing, set **Play Mode Script** to **Use Asset Database (fastest)**.
+
+For player builds, build the Addressables content using your project’s configured build workflow.
 
 ## Implementation Details
 
