@@ -1,7 +1,9 @@
 using System.Collections;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace GameLovers.UiService.Tests.PlayMode
 {
@@ -10,6 +12,8 @@ namespace GameLovers.UiService.Tests.PlayMode
 	{
 		private MockAssetLoader _mockLoader;
 		private UiService _service;
+		private PanelSettings _sharedPanelSettings;
+		private ThemeStyleSheet _sharedTheme;
 
 		[SetUp]
 		public void Setup()
@@ -30,6 +34,15 @@ namespace GameLovers.UiService.Tests.PlayMode
 		{
 			_service?.Dispose();
 			_mockLoader?.Cleanup();
+			if (_sharedPanelSettings != null)
+			{
+				Object.DestroyImmediate(_sharedPanelSettings);
+			}
+
+			if (_sharedTheme != null)
+			{
+				Object.DestroyImmediate(_sharedTheme);
+			}
 		}
 
 		[UnityTest]
@@ -177,10 +190,9 @@ namespace GameLovers.UiService.Tests.PlayMode
 		}
 
 		[UnityTest]
-		// ADMIT: UiService.EnsureCanvasSortingOrder's UIDocument branch must assign document.sortingOrder = layer,
-		// or a UI Toolkit presenter's panel keeps Unity's default 0 regardless of UiConfig.Layer.
-		// RCR: UiService.cs EnsureCanvasSortingOrder — comment out `document.sortingOrder = layer;` → RED
-		// (expected 4, was 0). 2026-08-01
+		// ADMIT: The UIDocument uses the configured layer after the presenter loads.
+		// RCR: UiSurfaceResolver.cs method:UiDocumentUiSurface.ApplyOrder — change `_document.sortingOrder = order;`
+		// to `// _document.sortingOrder = order;` → RED (Expected: 4, but was 0.0f). 2026-12-24
 		public IEnumerator LoadUiAsync_WithUiDocumentPresenter_SetsDocumentSortingOrderToLayer()
 		{
 			// Arrange - register a second UI Toolkit presenter config on a non-default layer
@@ -195,6 +207,83 @@ namespace GameLovers.UiService.Tests.PlayMode
 			// Assert
 			var document = presenter.GetComponent<UnityEngine.UIElements.UIDocument>();
 			Assert.AreEqual(4, document.sortingOrder);
+		}
+
+		[UnityTest]
+		// ADMIT: Per-document sorting preserves the shared panel and the other document's layer.
+		// RCR: UiSurfaceResolver.cs method:UiDocumentUiSurface.ApplyOrder — change `_document.sortingOrder = order;`
+		// to `if (_document.panelSettings != null) _document.panelSettings = UnityEngine.Object.Instantiate(_document.panelSettings);
+		// _document.sortingOrder = order;`
+		// → RED (First UIDocument keeps the shared PanelSettings). 2026-12-24
+		public IEnumerator OpenUiAsync_SharedPanelSettings_PreservesPanelAndIndependentOrderAcrossReopen()
+		{
+			const int PanelOrder = 19;
+			const int FirstLayer = 2;
+			const int SecondLayer = 7;
+
+			_sharedTheme = ScriptableObject.CreateInstance<ThemeStyleSheet>();
+			_sharedPanelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+			_sharedPanelSettings.themeStyleSheet = _sharedTheme;
+			_sharedPanelSettings.sortingOrder = PanelOrder;
+
+			RegisterToolkitPresenter<TestUiPresenter>("shared_panel_first", FirstLayer);
+			RegisterToolkitPresenter<TestLayerUiPresenter>("shared_panel_second", SecondLayer);
+
+			var firstOpen = _service.OpenUiAsync<TestUiPresenter>();
+			yield return firstOpen.ToCoroutine();
+			var first = firstOpen.GetAwaiter().GetResult().GetComponent<UiToolkitPresenterFeature>();
+			yield return TestHelpers.WaitForPanelAttachment(first.Document);
+
+			var panel = first.Root.panel;
+			Assert.AreSame(_sharedPanelSettings, first.PanelSettings, "First UIDocument keeps the shared PanelSettings");
+			Assert.AreEqual(FirstLayer, first.Document.sortingOrder);
+			Assert.AreEqual(PanelOrder, _sharedPanelSettings.sortingOrder);
+
+			var secondOpen = _service.OpenUiAsync<TestLayerUiPresenter>();
+			yield return secondOpen.ToCoroutine();
+			var secondPresenter = secondOpen.GetAwaiter().GetResult();
+			var second = secondPresenter.GetComponent<UiToolkitPresenterFeature>();
+			yield return TestHelpers.WaitForPanelAttachment(second.Document);
+
+			Assert.AreSame(_sharedPanelSettings, first.PanelSettings);
+			Assert.AreSame(_sharedPanelSettings, second.PanelSettings);
+			Assert.AreSame(panel, first.Root.panel);
+			Assert.AreSame(panel, second.Root.panel);
+			Assert.AreEqual(FirstLayer, first.Document.sortingOrder);
+			Assert.AreEqual(SecondLayer, second.Document.sortingOrder);
+			Assert.AreEqual(PanelOrder, _sharedPanelSettings.sortingOrder);
+
+			_service.CloseUi(secondPresenter);
+			yield return secondPresenter.CloseTransitionTask.ToCoroutine();
+			Assert.IsFalse(secondPresenter.IsOpen);
+			Assert.IsNull(second.Root?.panel);
+			Assert.AreSame(panel, first.Root.panel);
+
+			var reopen = _service.OpenUiAsync<TestLayerUiPresenter>();
+			yield return reopen.ToCoroutine();
+			Assert.AreSame(secondPresenter, reopen.GetAwaiter().GetResult());
+			yield return TestHelpers.WaitForPanelAttachment(second.Document);
+
+			Assert.AreSame(_sharedPanelSettings, first.PanelSettings);
+			Assert.AreSame(_sharedPanelSettings, second.PanelSettings);
+			Assert.AreSame(panel, first.Root.panel);
+			Assert.AreSame(panel, second.Root.panel);
+			Assert.AreEqual(FirstLayer, first.Document.sortingOrder);
+			Assert.AreEqual(SecondLayer, second.Document.sortingOrder);
+			Assert.AreEqual(PanelOrder, _sharedPanelSettings.sortingOrder);
+		}
+
+		private void RegisterToolkitPresenter<T>(string address, int layer) where T : UiPresenter
+		{
+			var prefab = new GameObject(address);
+			prefab.SetActive(false);
+			_mockLoader.RegisterPrefab(address, prefab);
+
+			var document = prefab.AddComponent<UIDocument>();
+			document.panelSettings = _sharedPanelSettings;
+			prefab.AddComponent<UiToolkitPresenterFeature>().SetDocument(document);
+			prefab.AddComponent<T>();
+			_service.AddUiConfig(TestHelpers.CreateTestConfig(typeof(T), address, layer));
 		}
 	}
 }

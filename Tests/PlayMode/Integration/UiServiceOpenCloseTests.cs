@@ -532,10 +532,9 @@ namespace GameLovers.UiService.Tests.PlayMode
 		}
 
 		[UnityTest]
-		// ADMIT: UiService.EnsureCanvasSortingOrder must assign canvas.sortingOrder = layer, or every presenter
-		// keeps Unity's default 0 regardless of UiConfig.Layer while load and open still succeed.
-		// RCR: UiService.cs EnsureCanvasSortingOrder — comment out `canvas.sortingOrder = layer;` → RED
-		// (expected 1, was 0). 2026-08-01
+		// ADMIT: The Canvas uses the configured layer after the presenter loads.
+		// RCR: UiSurfaceResolver.cs method:CanvasUiSurface.ApplyOrder — change `_canvas.sortingOrder = order;`
+		// to `// _canvas.sortingOrder = order;` → RED (Expected: 1, but was 0). 2026-12-24
 		public IEnumerator LoadUiAsync_WithLayerInUiConfig_SetsCanvasSortingOrderToLayer()
 		{
 			// Arrange - TestDataUiPresenter is configured on layer 1 in Setup()
