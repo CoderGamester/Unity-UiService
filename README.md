@@ -25,7 +25,7 @@ expecting those assemblies to compile.
 
 ## Install
 
-Use this manifest to install UI Service 2.0.0 after publication. Unity resolves Addressables, URP, and the performance test framework from the package dependencies.
+Unity resolves Addressables, URP, and the performance test framework from the package dependencies.
 
 ```json
 {
@@ -34,10 +34,12 @@ Use this manifest to install UI Service 2.0.0 after publication. Unity resolves 
     "com.unity.modules.animation": "1.0.0",
     "com.unity.modules.uielements": "1.0.0",
     "com.unity.ugui": "2.0.0",
-    "com.gamelovers.uiservice": "https://github.com/CoderGamester/Unity-UiService.git#2.0.0"
+    "com.gamelovers.uiservice": "https://github.com/CoderGamester/Unity-UiService.git#master"
   }
 }
 ```
+
+This example follows the release branch. To pin an exact version, replace `master` with a tag from [GitHub Releases](https://github.com/CoderGamester/Unity-UiService/releases).
 
 [Upgrading from 1.3.0](docs/getting-started.md#upgrading-from-130) covers replacing the old safe-area component.
 
