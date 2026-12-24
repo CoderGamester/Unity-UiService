@@ -473,7 +473,11 @@ namespace GameLovers.UiService
 			
 			RemoveUi(type, instanceAddress);
 
-			_assetLoader.UnloadAsset(ui.gameObject);
+			// Unity can destroy the presenter before its owner is disposed.
+			if (ui != null)
+			{
+				_assetLoader.UnloadAsset(ui.gameObject);
+			}
 		}
 
 		/// <inheritdoc />
