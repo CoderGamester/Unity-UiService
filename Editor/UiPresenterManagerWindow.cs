@@ -149,7 +149,7 @@ namespace GameLoversEditor.UiService
 		}
 
 		// Column definitions: (minWidth, flexGrow) - Priority: Type (highest) > Actions > Status/Instance (lowest)
-		private static readonly (float minWidth, int flexGrow)[] ColumnDefs = 
+		private static readonly (float minWidth, int flexGrow)[] _columnDefinitions = 
 		{
 			(120, 6), // Type
 			(60, 1),  // Status
@@ -159,7 +159,7 @@ namespace GameLoversEditor.UiService
 
 		private static void ApplyColumnStyle(VisualElement element, int columnIndex)
 		{
-			var (minWidth, flexGrow) = ColumnDefs[columnIndex];
+			var (minWidth, flexGrow) = _columnDefinitions[columnIndex];
 			element.style.minWidth = minWidth;
 			element.style.flexGrow = flexGrow;
 			element.style.flexShrink = 0;
