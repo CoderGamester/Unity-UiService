@@ -34,7 +34,6 @@ namespace GameLovers.UiService.Examples
 
 		private void OnDestroy()
 		{
-			// Clean up button listeners
 			if (_closeButton != null)
 			{
 				_closeButton.onClick.RemoveListener(OnCloseClicked);
@@ -47,7 +46,6 @@ namespace GameLovers.UiService.Examples
 		{
 			base.OnInitialized();
 			
-			// Setup close buttons
 			if (_closeButton != null)
 			{
 				_closeButton.onClick.AddListener(OnCloseClicked);
@@ -84,7 +82,6 @@ namespace GameLovers.UiService.Examples
 		private void OnCloseClicked()
 		{
 			OnCloseRequested.Invoke();
-			// Now works correctly for multi-instance - unloads the correct instance
 			Close(destroy: true);
 		}
 	}

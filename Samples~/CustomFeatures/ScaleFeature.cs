@@ -46,7 +46,6 @@ namespace GameLovers.UiService.Examples
 
 		private void OnValidate()
 		{
-			// Use this transform if no target specified
 			if (_targetTransform == null)
 			{
 				_targetTransform = transform;
@@ -65,7 +64,6 @@ namespace GameLovers.UiService.Examples
 
 		public override void OnPresenterOpening()
 		{
-			// Start at minimum scale
 			_targetTransform.localScale = _startScale;
 		}
 

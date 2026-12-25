@@ -29,7 +29,6 @@ namespace GameLoversEditor.UiService
 			_assetPathLookup = new Dictionary<string, string>();
 			var existingConfigs = ScriptableObjectInstance.Configs;
 
-			// Scan all Resources folders
 			var guids = AssetDatabase.FindAssets("t:Prefab");
 			foreach (var guid in guids)
 			{
@@ -39,7 +38,6 @@ namespace GameLoversEditor.UiService
 				var uiPresenter = AssetDatabase.LoadAssetAtPath<UiPresenter>(path);
 				if (uiPresenter == null) continue;
 
-				// Get relative path within Resources folder
 				var resourcesPath = GetResourcesPath(path);
 				var sortingOrder = GetSortingOrder(uiPresenter);
 				var existingConfigIndex = existingConfigs.FindIndex(c => c.Address == resourcesPath);

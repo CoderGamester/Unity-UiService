@@ -19,13 +19,11 @@ namespace GameLovers.UiService.Examples
 
 		private async void Start()
 		{
-			// Initialize UI Service
 			var loader = new PrefabRegistryUiAssetLoader(_uiConfigs);
 
 			_uiService = new UiService(loader);
 			_uiService.Init(_uiConfigs);
 			
-			// Setup button listeners from UIDocument
 			var root = _uiDocument.rootVisualElement;
 			
 			_statusLabel = root.Q<Label>("status-label");
@@ -33,7 +31,6 @@ namespace GameLovers.UiService.Examples
 			root.Q<Button>("open-time-delayed-button")?.RegisterCallback<ClickEvent>(_ => OpenTimeDelayedUi());
 			root.Q<Button>("open-animated-button")?.RegisterCallback<ClickEvent>(_ => OpenAnimatedUi());
 			
-			// Pre-load presenters and subscribe to close events
 			var timeDelayedPresenter = await _uiService.LoadUiAsync<TimeDelayedUiToolkitPresenter>();
 			var animatedPresenter = await _uiService.LoadUiAsync<AnimationDelayedUiToolkitPresenter>();
 			

@@ -6,18 +6,12 @@ using UnityEngine;
 
 namespace GameLovers.UiService
 {
-	/// <summary>
-	/// Tags the <see cref="UiPresenter"/> as a <see cref="UiPresenterData{T}"/> to allow defining a specific state when
-	/// opening the UI via the <see cref="UiService"/>
-	/// </summary>
+	/// <summary>Marks a presenter that accepts initial data when opened through the service.</summary>
 	public interface IUiPresenterData
 	{
 	}
 
-	/// <summary>
-	/// The root base of the UI Presenter of the <seealso cref="IUiService"/>
-	/// Implement this abstract class in order to execute the proper UI life cycle
-	/// </summary>
+	/// <summary>Owns a UI instance's lifecycle, feature transitions, and GameObject visibility.</summary>
 	public abstract class UiPresenter : MonoBehaviour
 	{
 		protected IUiService _uiService;
@@ -33,24 +27,23 @@ namespace GameLovers.UiService
 		internal string InstanceAddress { get; private set; } = string.Empty;
 
 		/// <summary>
-		/// Requests the open status of the <see cref="UiPresenter"/>
+		/// Gets the GameObject's local active state, which stays true during a pending close transition.
 		/// </summary>
 		public bool IsOpen => gameObject.activeSelf;
 
 		/// <summary>
-		/// Task that completes when the open transition finishes.
-		/// Useful for external code that needs to await until the UI is fully ready.
+		/// Gets the task for the current open transition, or a completed task before the first open.
 		/// </summary>
 		public UniTask OpenTransitionTask => _openTransitionCompletion?.Task ?? UniTask.CompletedTask;
 
 		/// <summary>
-		/// Task that completes when the close transition finishes.
-		/// Useful for external code that needs to await until the UI has fully closed.
+		/// Gets the task for the current close sequence, including when a reopen interrupts it.
+		/// Unloading, when requested, follows completion.
 		/// </summary>
 		public UniTask CloseTransitionTask => _closeTransitionCompletion?.Task ?? UniTask.CompletedTask;
 
 		/// <summary>
-		/// Allows the ui presenter implementation to directly close the ui presenter without needing to call the service directly
+		/// Starts closing this instance through its owning service.
 		/// </summary>
 		protected void Close(bool destroy)
 		{
@@ -58,31 +51,27 @@ namespace GameLovers.UiService
 		}
 
 		/// <summary>
-		/// Allows the ui presenter implementation to have extra behaviour when it is initialized
+		/// Called after the presenter has initialized its features.
 		/// </summary>
 		protected virtual void OnInitialized() {}
 
 		/// <summary>
-		/// Allows the ui presenter implementation to have extra behaviour when it is opened
+		/// Called after activation, before feature open callbacks and transition waits.
 		/// </summary>
 		protected virtual void OnOpened() {}
 
 		/// <summary>
-		/// Allows the ui presenter implementation to have extra behaviour when it is closed
+		/// Called at the start of closing, before feature close callbacks and transition waits.
 		/// </summary>
 		protected virtual void OnClosed() {}
 
 		/// <summary>
-		/// Called after all open transitions (animations, delays) have completed.
-		/// Override this to react when the UI is fully visible and ready for interaction.
-		/// This is always called, even for presenters without transition features.
+		/// Called after open transitions finish, including when there are no transition features.
 		/// </summary>
 		protected virtual void OnOpenTransitionCompleted() {}
 
 		/// <summary>
-		/// Called after all close transitions (animations, delays) have completed.
-		/// Override this to react when the UI has finished its closing transition.
-		/// This is always called, even for presenters without transition features.
+		/// Called after the presenter deactivates its GameObject at the end of closing.
 		/// </summary>
 		protected virtual void OnCloseTransitionCompleted() {}
 
@@ -125,17 +114,14 @@ namespace GameLovers.UiService
 			OnOpened();
 			NotifyFeaturesOpened();
 
-			// Await all feature open transitions
 			await WaitForOpenTransitionsAsync();
 
-			// Check if this MonoBehaviour was destroyed during the wait (e.g., during Dispose)
 			if (!this)
 			{
 				_openTransitionCompletion?.TrySetResult();
 				return;
 			}
 
-			// Always notify - consistent lifecycle for all presenters
 			OnOpenTransitionCompleted();
 
 			_openTransitionCompletion.TrySetResult();
@@ -151,15 +137,13 @@ namespace GameLovers.UiService
 			OnClosed();
 			NotifyFeaturesClosed();
 
-			// Check if this MonoBehaviour was destroyed (e.g., during Dispose)
-			// Using implicit bool conversion which is safe even for destroyed objects
+			// Feature callbacks can destroy the presenter before the transition starts.
 			if (!this)
 			{
 				completion.TrySetResult();
 				return;
 			}
 
-			// Await all feature close transitions
 			await WaitForCloseTransitionsAsync();
 
 			if (!this)
@@ -175,17 +159,16 @@ namespace GameLovers.UiService
 				return;
 			}
 
-			// Always hide here - single point of responsibility
+			// The presenter owns deactivation after its features finish their transitions.
 			gameObject.SetActive(false);
 
-			// Always notify - consistent lifecycle for all presenters
 			OnCloseTransitionCompleted();
 
 			completion.TrySetResult();
 
 			if (destroy && this && openRevision == _openRevision)
 			{
-				// UI Service calls the Addressables.UnloadAsset that unloads the asset from the memory and destroys the game object
+				// The service releases the instance through its loader.
 				_uiService.UnloadUi(GetType(), InstanceAddress);
 			}
 		}
@@ -197,7 +180,6 @@ namespace GameLovers.UiService
 				return UniTask.CompletedTask;
 			}
 
-			// Collect all open transition tasks from features that implement ITransitionFeature
 			List<UniTask> tasks = null;
 			foreach (var feature in _features)
 			{
@@ -222,7 +204,6 @@ namespace GameLovers.UiService
 				return UniTask.CompletedTask;
 			}
 
-			// Collect all close transition tasks from features that implement ITransitionFeature
 			List<UniTask> tasks = null;
 			foreach (var feature in _features)
 			{
@@ -302,7 +283,7 @@ namespace GameLovers.UiService
 		private T _data;
 
 		/// <summary>
-		/// The Ui data defined when opened via the <see cref="UiService"/>
+		/// Gets or sets the presenter's data. Every assignment invokes <see cref="OnSetData"/>.
 		/// </summary>
 		public T Data
 		{
@@ -315,7 +296,7 @@ namespace GameLovers.UiService
 		}
 
 		/// <summary>
-		/// Allows the ui presenter implementation to have extra behaviour when the data defined for the presenter is set
+		/// Called after initial data is assigned and on later updates to <see cref="Data"/>.
 		/// </summary>
 		protected virtual void OnSetData() {}
 	}

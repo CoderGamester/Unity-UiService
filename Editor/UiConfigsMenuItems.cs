@@ -14,7 +14,6 @@ namespace GameLoversEditor.UiService
 		[MenuItem("Tools/GameLovers/UI Configs/Select UI Configs", priority = 100)]
 		private static void SelectUiConfigs()
 		{
-			// Find any UiConfigs asset (including derived types like AddressablesUiConfigs, ResourcesUiConfigs, etc.)
 			var assets = AssetDatabase.FindAssets($"t:{nameof(UiConfigs)}");
 			var scriptableObject = assets.Length > 0 ? 
 				AssetDatabase.LoadAssetAtPath<UiConfigs>(AssetDatabase.GUIDToAssetPath(assets[0])) :
@@ -47,11 +46,9 @@ namespace GameLoversEditor.UiService
 		
 		private static void FocusInspectorWindow()
 		{
-			// Get the Inspector window type using reflection
 			var inspectorType = typeof(Editor).Assembly.GetType("UnityEditor.InspectorWindow");
 			if (inspectorType != null)
 			{
-				// Focus or create the Inspector window
 				EditorWindow.GetWindow(inspectorType);
 			}
 		}

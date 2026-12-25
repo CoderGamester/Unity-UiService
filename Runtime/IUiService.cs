@@ -36,28 +36,26 @@ namespace GameLovers.UiService
 	}
 
 	/// <summary>
-	/// This service provides an abstraction layer to interact with the game's UI <seealso cref="UiPresenter"/>
-	/// The Ui Service is organized by layers. The higher the layer the more close is to the camera viewport.
-	/// Supports multiple instances of the same UI type through the UiInstanceId system.
+	/// Manages UI presenters by type and instance address. Applies each presenter's configured layer
+	/// as the order on its resolved UI surface.
 	/// </summary>
 	public interface IUiService
 	{
 		
 		/// <summary>
-		/// Gets a read-only list of all Presenter instances currently visible.
-		/// Each entry is a UiInstanceId containing the Type and instance name.
+		/// Gets the live, read-only view of instances tracked as open by the service.
+		/// A presenter can remain visible during its closing transition after removal from this list.
 		/// </summary>
 		IReadOnlyList<UiInstanceId> VisiblePresenters { get; }
 
 		/// <summary>
-		/// Gets a read-only dictionary of the containers of UI, called 'Ui Set' maintained by the UI service.
+		/// Gets the live, read-only view of configured UI sets keyed by set ID.
 		/// </summary>
 		IReadOnlyDictionary<int, UiSetConfig> UiSets { get; }
 
 		/// <summary>
-		/// Gets all UI presenters currently loaded in memory by the UI service.
+		/// Returns a snapshot of the presenter instances currently loaded by the service.
 		/// </summary>
-		/// <returns>A list of all loaded UI instances</returns>
 		List<UiInstance> GetLoadedPresenters();
 
 		/// <summary>
@@ -71,10 +69,8 @@ namespace GameLovers.UiService
 		T GetUi<T>() where T : UiPresenter;
 
 		/// <summary>
-		/// Requests the visible state of the given UI type <typeparamref name="T"/>.
+		/// Returns whether the resolved instance of <typeparamref name="T"/> is tracked as open.
 		/// </summary>
-		/// <typeparam name="T">The type of UI presenter to check if is visible or not.</typeparam>
-		/// <returns>True if the UI is visble, false otherwise</returns>
 		bool IsVisible<T>() where T : UiPresenter;
 
 		/// <summary>
@@ -130,37 +126,29 @@ namespace GameLovers.UiService
 		List<UiPresenter> RemoveUiSet(int setId);
 
 		/// <summary>
-		/// Loads the UI of the specified type asynchronously.
-		/// This method can be controlled in an async method and returns the loaded UI.
-		/// If <paramref name="openAfter"/> is true, the UI will be opened after loading.
+		/// Loads the presenter at its configured address. A previously loaded presenter is returned unchanged.
 		/// </summary>
 		/// <typeparam name="T">The type of UI to load.</typeparam>
-		/// <param name="openAfter">Whether to open the UI after loading.</param>
+		/// <param name="openAfter">Whether to open a newly loaded presenter.</param>
 		/// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
 		/// <returns>A task that completes with the loaded UI.</returns>
 		/// <exception cref="KeyNotFoundException">Thrown if the service does not contain a UI configuration for the specified type.</exception>
 		UniTask<T> LoadUiAsync<T>(bool openAfter = false, CancellationToken cancellationToken = default) where T : UiPresenter;
 
 		/// <summary>
-		/// Loads the UI of the specified type asynchronously.
-		/// This method can be controlled in an async method and returns the loaded UI.
-		/// If <paramref name="openAfter"/> is true, the UI will be opened after loading.
+		/// Loads the presenter at its configured address. A previously loaded presenter is returned unchanged.
 		/// </summary>
 		/// <param name="type">The type of UI to load.</param>
-		/// <param name="openAfter">Whether to open the UI after loading.</param>
+		/// <param name="openAfter">Whether to open a newly loaded presenter.</param>
 		/// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
 		/// <returns>A task that completes with the loaded UI.</returns>
 		/// <exception cref="KeyNotFoundException">Thrown if the service does not contain a UI configuration for the specified type.</exception>
 		UniTask<UiPresenter> LoadUiAsync(Type type, bool openAfter = false, CancellationToken cancellationToken = default);
 
 		/// <summary>
-		/// Loads all UI presenters from the specified UI set asynchronously.
-		/// This method can be controlled in an async method and returns each UI when it is loaded.
-		/// The UIs are returned in a first-load-first-return scheme.
+		/// Starts a load for each set entry that is not already loaded.
 		/// </summary>
-		/// <param name="setId">The ID of the UI set to load from.</param>
-		/// <returns>An array of tasks that complete with each loaded UI.</returns>
-		/// <exception cref="KeyNotFoundException">Thrown if the service does not contain a UI set with the specified ID.</exception>
+		/// <returns>Load tasks in set order. An unknown set returns an empty list.</returns>
 		IList<UniTask<UiPresenter>> LoadUiSetAsync(int setId);
 
 		/// <summary>
@@ -201,83 +189,78 @@ namespace GameLovers.UiService
 		void UnloadUiSet(int setId);
 
 		/// <summary>
-		/// Opens a UI presenter asynchronously, loading its assets if necessary.
+		/// Opens the presenter at its configured address, loading it if needed.
 		/// </summary>
 		/// <typeparam name="T">The type of UI presenter to open.</typeparam>
 		/// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
-		/// <returns>A task that completes when the UI presenter is opened.</returns>
+		/// <returns>The presenter after the open request. Await <see cref="UiPresenter.OpenTransitionTask"/> for the transition.</returns>
 		UniTask<T> OpenUiAsync<T>(CancellationToken cancellationToken = default) where T : UiPresenter;
 
 		/// <summary>
-		/// Opens a UI presenter asynchronously, loading its assets if necessary.
+		/// Opens the presenter at its configured address, loading it if needed.
 		/// </summary>
 		/// <param name="type">The type of UI presenter to open.</param>
 		/// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
-		/// <returns>A task that completes when the UI presenter is opened.</returns>
+		/// <returns>The presenter after the open request. Await <see cref="UiPresenter.OpenTransitionTask"/> for the transition.</returns>
 		UniTask<UiPresenter> OpenUiAsync(Type type, CancellationToken cancellationToken = default);
 
 		/// <summary>
-		/// Opens a UI presenter asynchronously, loading its assets if necessary, and sets its initial data.
+		/// Opens the presenter at its configured address, loading it if needed and assigning its initial data.
 		/// </summary>
 		/// <typeparam name="T">The type of UI presenter to open.</typeparam>
 		/// <typeparam name="TData">The type of initial data to set.</typeparam>
 		/// <param name="initialData">The initial data to set.</param>
 		/// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
-		/// <returns>A task that completes when the UI presenter is opened.</returns>
+		/// <returns>The presenter after the open request. Await <see cref="UiPresenter.OpenTransitionTask"/> for the transition.</returns>
 		UniTask<T> OpenUiAsync<T, TData>(TData initialData, CancellationToken cancellationToken = default) 
 			where T : class, IUiPresenterData 
 			where TData : struct;
 
 		/// <summary>
-		/// Opens a UI presenter asynchronously, loading its assets if necessary, and sets its initial data.
+		/// Opens the presenter at its configured address, loading it if needed and assigning its initial data.
 		/// </summary>
 		/// <param name="type">The type of UI presenter to open.</param>
 		/// <param name="initialData">The initial data to set.</param>
 		/// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
-		/// <returns>A task that completes when the UI presenter is opened.</returns>
+		/// <returns>The presenter after the open request. Await <see cref="UiPresenter.OpenTransitionTask"/> for the transition.</returns>
 		UniTask<UiPresenter> OpenUiAsync<TData>(Type type, TData initialData, CancellationToken cancellationToken = default) where TData : struct;
 
 		/// <summary>
-		/// Opens all UI presenters in the specified UI set, loading them if necessary.
-		/// This method ensures proper address handling for UI sets, making it safe to use
-		/// in combination with <see cref="CloseAllUiSet"/> and <see cref="UnloadUiSet"/>.
-		/// All UIs in the set are opened in parallel using UniTask.WhenAll.
+		/// Opens presenters at the instance addresses in the set, loading them as needed.
 		/// </summary>
 		/// <param name="setId">The ID of the UI set to open.</param>
 		/// <param name="cancellationToken">Cancellation token to cancel the operation.</param>
-		/// <returns>A task that completes with an array of all opened UI presenters when all UIs in the set are opened.</returns>
+		/// <returns>Presenters in set order after their opens start. Await their transition tasks for completion.</returns>
 		/// <exception cref="KeyNotFoundException">Thrown if the service does not contain a UI set with the specified ID.</exception>
 		UniTask<UiPresenter[]> OpenUiSetAsync(int setId, CancellationToken cancellationToken = default);
 
 		/// <summary>
-		/// Closes a UI presenter and optionally destroys its assets.
+		/// Starts closing a presenter. Await <see cref="UiPresenter.CloseTransitionTask"/> for the transition.
 		/// </summary>
 		/// <typeparam name="T">The type of UI presenter to close.</typeparam>
-		/// <param name="destroy">Whether to destroy the UI presenter's assets.</param>
+		/// <param name="destroy">Whether to unload the instance after closing.</param>
 		void CloseUi<T>(bool destroy = false) where T : UiPresenter;
 
 		/// <summary>
-		/// Closes a UI presenter and optionally destroys its assets.
+		/// Starts closing a presenter. Await <see cref="UiPresenter.CloseTransitionTask"/> for the transition.
 		/// </summary>
 		/// <param name="uiPresenter">The UI presenter to close.</param>
-		/// <param name="destroy">Whether to destroy the UI presenter's assets.</param>
-		/// <returns>A task that completes when the UI presenter is closed.</returns>
+		/// <param name="destroy">Whether to unload the instance after closing.</param>
 		void CloseUi<T>(T uiPresenter, bool destroy = false) where T : UiPresenter;
 
 		/// <summary>
-		/// Closes a UI presenter and optionally destroys its assets.
+		/// Starts closing a presenter. Await <see cref="UiPresenter.CloseTransitionTask"/> for the transition.
 		/// </summary>
 		/// <param name="type">The type of UI presenter to close.</param>
-		/// <param name="destroy">Whether to destroy the UI presenter's assets.</param>
-		/// <returns>A task that completes when the UI presenter is closed.</returns>
+		/// <param name="destroy">Whether to unload the instance after closing.</param>
 		void CloseUi(Type type, bool destroy = false);
 
 		/// <summary>
-		/// Closes a specific presenter instance and optionally destroys its assets.
+		/// Starts closing the specified instance. Await <see cref="UiPresenter.CloseTransitionTask"/> for the transition.
 		/// </summary>
 		/// <param name="type">The type of UI presenter to close.</param>
 		/// <param name="instanceAddress">The instance address (empty string for default/singleton instances).</param>
-		/// <param name="destroy">Whether to destroy the UI presenter's assets.</param>
+		/// <param name="destroy">Whether to unload the instance after closing.</param>
 		void CloseUi(Type type, string instanceAddress, bool destroy = false);
 
 		/// <summary>
@@ -305,22 +288,10 @@ namespace GameLovers.UiService
 	public interface IUiServiceInit : IUiService, IDisposable
 	{
 		/// <summary>
-		/// Initializes the UI service with the given UI configurations.
+		/// Registers presenter and set configurations and creates a UI root that persists across scenes.
 		/// </summary>
-		/// <param name="configs">The UI configurations to initialize the service with.</param>
-		/// <remarks>
-		/// To help configure the game's UI, you need to create a UiConfigs Scriptable object by:
-		/// - Right Click on the Project View > Create > ScriptableObjects > Configs > UiConfigs
-		/// - Duplicate UI configs or UI sets will log warnings but will not throw exceptions
-		/// - Layer numbers below 0 or above 1000 will log warnings
-		/// - Empty addressable addresses or null UI types will throw ArgumentException
-		/// </remarks>
-		/// <exception cref="ArgumentNullException">
-		/// Thrown if <paramref name="configs"/> is null.
-		/// </exception>
-		/// <exception cref="ArgumentException">
-		/// Thrown if any UI config has an empty addressable address or null UI type.
-		/// </exception>
+		/// <remarks>Each presenter configuration requires a type and a non-empty loader address.</remarks>
+		/// <exception cref="ArgumentNullException">The configuration asset is null.</exception>
 		void Init(UiConfigs configs);
 	}
 }

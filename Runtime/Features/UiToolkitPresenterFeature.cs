@@ -16,7 +16,6 @@ namespace GameLovers.UiService
 		private readonly UnityEvent<VisualElement> _onVisualTreeReady = new UnityEvent<VisualElement>();
 		private bool _callbacksRegistered;
 
-		/// <summary>Assigns the document in code, for tests and generated prefabs.</summary>
 		internal void SetDocument(UIDocument document) => _document = document;
 
 		/// <summary>
@@ -51,9 +50,8 @@ namespace GameLovers.UiService
 		}
 
 		/// <summary>
-		/// Registers a callback to be invoked when the visual tree is ready.
-		/// Invokes on each open (UI Toolkit recreates elements on activate).
-		/// Safe to call in OnInitialized().
+		/// Invokes the callback on attachment and immediately if the tree is already attached.
+		/// Subscribe during initialization and reacquire elements on reopen because UI Toolkit can rebuild the tree.
 		/// </summary>
 		public void AddVisualTreeAttachedListener(UnityAction<VisualElement> callback)
 		{
@@ -64,7 +62,6 @@ namespace GameLovers.UiService
 
 			_onVisualTreeReady.AddListener(callback);
 
-			// Visual tree already ready? Invoke immediately
 			if (Root?.panel != null)
 			{
 				callback(Root);

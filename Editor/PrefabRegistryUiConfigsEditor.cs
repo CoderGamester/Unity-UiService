@@ -26,8 +26,7 @@ namespace GameLoversEditor.UiService
 		/// <inheritdoc />
 		protected override void OnEnable()
 		{
-			// Must initialize _prefabEntriesProperty before base.OnEnable() 
-			// because SyncConfigs() is called there and needs this property
+			// The base initializer calls SyncConfigs, which reads this property.
 			_prefabEntriesProperty = serializedObject.FindProperty("_prefabEntries");
 			base.OnEnable();
 		}
@@ -43,7 +42,6 @@ namespace GameLoversEditor.UiService
 
 			if (prefabConfigs == null) return;
 
-			// First pass: update addresses from prefab names
 			UpdateAddressesFromPrefabs();
 
 			foreach (var entry in prefabConfigs.PrefabEntries)
@@ -90,7 +88,7 @@ namespace GameLoversEditor.UiService
 			EditorUtility.SetDirty(ScriptableObjectInstance);
 		}
 
-		// An entry's address is always derived from its prefab name; SyncConfigs re-establishes that here.
+		// Resync addresses to pick up prefab renames.
 		private void UpdateAddressesFromPrefabs()
 		{
 			if (_prefabEntriesProperty == null) return;
@@ -118,13 +116,11 @@ namespace GameLoversEditor.UiService
 			}
 		}
 
-		// Silently skips prefabs carrying no UiPresenter and ones already registered.
 		private void AddPrefabs(IEnumerable<GameObject> prefabs)
 		{
 			serializedObject.Update();
 			var existingPrefabs = new HashSet<GameObject>();
 
-			// Collect existing prefabs to prevent duplicates
 			for (int i = 0; i < _prefabEntriesProperty.arraySize; i++)
 			{
 				var itemProperty = _prefabEntriesProperty.GetArrayElementAtIndex(i);
@@ -143,21 +139,18 @@ namespace GameLoversEditor.UiService
 			{
 				if (prefab == null) continue;
 
-				// Skip duplicates
 				if (existingPrefabs.Contains(prefab))
 				{
 					skippedDuplicate++;
 					continue;
 				}
 
-				// Validate the prefab has a UiPresenter component
 				if (prefab.GetComponent<UiPresenter>() == null)
 				{
 					skippedNoPresenter++;
 					continue;
 				}
 
-				// Add new entry
 				var newIndex = _prefabEntriesProperty.arraySize;
 				_prefabEntriesProperty.InsertArrayElementAtIndex(newIndex);
 				var newItem = _prefabEntriesProperty.GetArrayElementAtIndex(newIndex);
@@ -172,7 +165,6 @@ namespace GameLoversEditor.UiService
 			SyncConfigs();
 			_prefabListView?.RefreshItems();
 
-			// Show feedback if there were skipped items
 			if (skippedNoPresenter > 0 || skippedDuplicate > 0)
 			{
 				var message = $"Added {addedCount} prefab(s).";
@@ -187,7 +179,6 @@ namespace GameLoversEditor.UiService
 		{
 			var root = base.CreateInspectorGUI();
 
-			// Add Prefab Entries section at the top of Section 2 (before the configs list)
 			var prefabSection = new VisualElement { style = { marginBottom = 10 } };
 			var helpBox = new HelpBox(
 				"Drag and drop UI Prefabs below. Addresses are automatically derived from prefab names. " +
@@ -196,7 +187,6 @@ namespace GameLoversEditor.UiService
 			helpBox.style.marginBottom = 5;
 			prefabSection.Add(helpBox);
 
-			// Create drop zone for batch prefab dropping
 			var dropZone = CreateDropZone();
 			prefabSection.Add(dropZone);
 
@@ -219,7 +209,7 @@ namespace GameLoversEditor.UiService
 			_prefabListView.itemsRemoved += _ => SyncConfigs();
 			_prefabListView.itemIndexChanged += (_, _) => SyncConfigs();
 
-			// Insert after the visualizer section (index 1 in root)
+			// Keep the registry and its entries between the visualizer and config list.
 			root.Insert(1, prefabSection);
 			root.Insert(2, _prefabListView);
 
@@ -252,7 +242,6 @@ namespace GameLoversEditor.UiService
 			dropLabel.style.unityFontStyleAndWeight = FontStyle.Italic;
 			dropZone.Add(dropLabel);
 
-			// Register drag and drop callbacks
 			dropZone.RegisterCallback<DragEnterEvent>(evt =>
 			{
 				if (HasValidPrefabsInDrag())
@@ -326,7 +315,6 @@ namespace GameLoversEditor.UiService
 		{
 			var container = new VisualElement { style = { flexDirection = FlexDirection.Row, paddingBottom = 2, paddingTop = 2 } };
 			
-			// Read-only label showing the address (derived from prefab name)
 			var addressLabel = new Label 
 			{ 
 				name = "address-label", 
@@ -359,7 +347,6 @@ namespace GameLoversEditor.UiService
 			var addressLabel = element.Q<Label>("address-label");
 			var prefabField = element.Q<ObjectField>("prefab-field");
 
-			// Display address as read-only label
 			var prefab = prefabProperty.objectReferenceValue as GameObject;
 			addressLabel.text = prefab != null ? $"[{prefab.name}]" : "[No Prefab]";
 
@@ -370,7 +357,6 @@ namespace GameLoversEditor.UiService
 			{
 				if (evt.newValue is GameObject newPrefab)
 				{
-					// Automatically update address from prefab name
 					addressProperty.stringValue = newPrefab.name;
 					addressProperty.serializedObject.ApplyModifiedProperties();
 					addressLabel.text = $"[{newPrefab.name}]";

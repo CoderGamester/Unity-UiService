@@ -24,7 +24,6 @@ namespace GameLovers.UiService.Examples
 			base.OnInitialized();
 			Debug.Log("[AnimatedUiExample] UI Initialized");
 			
-			// Wire up the close button
 			_closeButton.onClick.AddListener(OnCloseButtonClicked);
 			_closeButton.gameObject.SetActive(false);
 		}

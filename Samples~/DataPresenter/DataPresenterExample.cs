@@ -32,20 +32,17 @@ namespace GameLovers.UiService.Examples
 
 		private async void Start()
 		{
-			// Initialize UI Service
 			var loader = new PrefabRegistryUiAssetLoader(_uiConfigs);
 
 			_uiService = new UiService(loader);
 			_uiService.Init(_uiConfigs);
 			
-			// Setup button listeners
 			_showWarriorButton?.onClick.AddListener(ShowWarriorData);
 			_showMageButton?.onClick.AddListener(ShowMageData);
 			_showRogueButton?.onClick.AddListener(ShowRogueData);
 			_updateLowHealthButton?.onClick.AddListener(UpdateToLowHealth);
 			_updateLowHealthButton?.gameObject.SetActive(false);
 			
-			// Pre-load presenter and subscribe to close events
 			var presenter = await _uiService.LoadUiAsync<DataUiExamplePresenter>();
 			presenter.OnCloseRequested.AddListener(UpdateCloseButtonStatus);
 
@@ -120,7 +117,6 @@ namespace GameLovers.UiService.Examples
 		{
 			UpdateStatus("Updating data directly...");
 			
-			// Get the presenter and update its Data property directly.
 			// Setting Data automatically triggers OnSetData() to refresh the UI.
 			var presenter = _uiService.GetUi<DataUiExamplePresenter>();
 			var data = presenter.Data;

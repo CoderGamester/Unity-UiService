@@ -3,9 +3,8 @@ using UnityEngine;
 namespace GameLovers.UiService
 {
 	/// <summary>
-	/// Base class for presenter features that can be attached to a <see cref="UiPresenter"/> to extend its functionality.
-	/// Inherit from this class to create custom features that hook into the presenter lifecycle.
-	/// For features that provide open/close transition delays, implement <see cref="ITransitionFeature"/>.
+	/// A component that receives presenter lifecycle callbacks. Implement <see cref="ITransitionFeature"/>
+	/// to supply tasks that the presenter awaits during transitions.
 	/// </summary>
 	public abstract class PresenterFeatureBase : MonoBehaviour
 	{
@@ -15,7 +14,7 @@ namespace GameLovers.UiService
 		protected UiPresenter Presenter { get; private set; }
 
 		/// <summary>
-		/// Called when the presenter is initialized. This is invoked once when the presenter is created.
+		/// Called during presenter initialization. Call the base method to set <see cref="Presenter"/>.
 		/// </summary>
 		/// <param name="presenter">The presenter that owns this feature</param>
 		public virtual void OnPresenterInitialized(UiPresenter presenter)
@@ -24,22 +23,22 @@ namespace GameLovers.UiService
 		}
 
 		/// <summary>
-		/// Called when the presenter is being opened. This is invoked before the presenter becomes visible.
+		/// Called before the presenter activates its GameObject.
 		/// </summary>
 		public virtual void OnPresenterOpening() { }
 
 		/// <summary>
-		/// Called after the presenter has been opened and is now visible.
+		/// Called after activation and before the presenter waits for open transitions.
 		/// </summary>
 		public virtual void OnPresenterOpened() { }
 
 		/// <summary>
-		/// Called when the presenter is being closed. This is invoked before the presenter becomes hidden.
+		/// Called at the start of closing, before the presenter's close callback.
 		/// </summary>
 		public virtual void OnPresenterClosing() { }
 
 		/// <summary>
-		/// Called after the presenter has been closed and is no longer visible.
+		/// Called after the presenter's close callback, before close transitions and deactivation.
 		/// </summary>
 		public virtual void OnPresenterClosed() { }
 	}

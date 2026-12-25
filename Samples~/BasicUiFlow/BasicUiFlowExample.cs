@@ -28,20 +28,17 @@ namespace GameLovers.UiService.Examples
 
 		private async void Start()
 		{
-			// Initialize UI Service
 			var loader = new PrefabRegistryUiAssetLoader(_uiConfigs);
 
 			_uiService = new UiService(loader);
 			_uiService.Init(_uiConfigs);
 			
-			// Setup button listeners
 			_loadButton?.onClick.AddListener(LoadUi);
 			_openButton?.onClick.AddListener(OpenUi);
 			_closeButton?.onClick.AddListener(CloseUi);
 			_unloadButton?.onClick.AddListener(UnloadUi);
 			_loadAndOpenButton?.onClick.AddListener(LoadAndOpenUi);
 			
-			// Pre-load the presenter and subscribe to close events
 			var presenter = await _uiService.LoadUiAsync<BasicUiExamplePresenter>();
 			presenter.OnCloseRequested.AddListener(() => UpdateStatus("UI Closed but still in memory"));
 

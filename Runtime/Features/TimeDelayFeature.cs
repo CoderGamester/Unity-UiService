@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace GameLovers.UiService
 {
-	/// <summary>
-	/// Feature that adds time-based delayed opening and closing to a <see cref="UiPresenter"/>.
-	/// Configure delays in seconds directly on this component.
-	/// Implements <see cref="ITransitionFeature"/> to allow the presenter to await transitions.
-	/// </summary>
+	/// <summary>Adds timed transitions after presenter activation and before deactivation.</summary>
 	public class TimeDelayFeature : PresenterFeatureBase, ITransitionFeature
 	{
 		[SerializeField, Range(0f, float.MaxValue)] private float _openDelayInSeconds = 0.5f;
@@ -17,7 +13,6 @@ namespace GameLovers.UiService
 		private UniTaskCompletionSource _openTransitionCompletion;
 		private UniTaskCompletionSource _closeTransitionCompletion;
 
-		/// <summary>Assigns both transition delays in code, for tests and generated prefabs.</summary>
 		internal void SetDelays(float openSeconds, float closeSeconds)
 		{
 			_openDelayInSeconds = openSeconds;
@@ -25,12 +20,12 @@ namespace GameLovers.UiService
 		}
 
 		/// <summary>
-		/// Gets the delay in seconds before opening the presenter
+		/// Gets the transition duration in seconds after activation.
 		/// </summary>
 		public float OpenDelayInSeconds => _openDelayInSeconds;
 
 		/// <summary>
-		/// Gets the delay in seconds before closing the presenter
+		/// Gets the transition duration in seconds before deactivation.
 		/// </summary>
 		public float CloseDelayInSeconds => _closeDelayInSeconds;
 
@@ -108,7 +103,6 @@ namespace GameLovers.UiService
 
 			if (this && gameObject)
 			{
-				// Note: Visibility (SetActive) is now handled by UiPresenter after all transitions complete
 				OnClosedCompleted();
 			}
 			

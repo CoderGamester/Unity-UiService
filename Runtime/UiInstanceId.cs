@@ -20,6 +20,8 @@ namespace GameLovers.UiService
 		/// </summary>
 		public readonly string InstanceAddress;
 
+		/// <summary>Creates an ID and normalizes a missing address to an empty string.</summary>
+		/// <exception cref="ArgumentNullException"><paramref name="presenterType"/> is null.</exception>
 		public UiInstanceId(Type presenterType, string instanceAddress = null)
 		{
 			PresenterType = presenterType ?? throw new ArgumentNullException(nameof(presenterType));
@@ -64,11 +66,13 @@ namespace GameLovers.UiService
 			}
 		}
 
+		/// <summary>Returns whether the type and instance address match.</summary>
 		public static bool operator ==(UiInstanceId left, UiInstanceId right)
 		{
 			return left.Equals(right);
 		}
 
+		/// <summary>Returns whether the type or instance address differs.</summary>
 		public static bool operator !=(UiInstanceId left, UiInstanceId right)
 		{
 			return !left.Equals(right);
