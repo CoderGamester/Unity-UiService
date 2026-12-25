@@ -5,8 +5,12 @@ namespace GameLovers.UiService
 	/// </summary>
 	public enum UiSurfaceSpace
 	{
-		ScreenOverlay = 0, // Renders directly over camera output.
-		ScreenCamera = 1, // Renders through a screen-space camera.
-		World = 2 // Renders in world space.
+		/// <summary>Composites over camera output.</summary>
+		ScreenOverlay = 0,
+
+		/// <summary>Renders through a screen-space camera.</summary>
+		ScreenCamera = 1,
+
+		World = 2
 	}
 }

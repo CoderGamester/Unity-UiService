@@ -39,19 +39,16 @@ namespace GameLovers.UiService.Examples
 
 		private async void Start()
 		{
-			// Initialize UI Service
 			var loader = new PrefabRegistryUiAssetLoader(_uiConfigs);
 
 			_uiService = new UiService(loader);
 			_uiService.Init(_uiConfigs);
 			
-			// Setup button listeners
 			_openFadeButton?.onClick.AddListener(OpenFadeUi);
 			_openScaleButton?.onClick.AddListener(OpenScaleUi);
 			_openAllFeaturesButton?.onClick.AddListener(OpenAllFeaturesUi);
 			_closeAllButton?.onClick.AddListener(CloseAllUi);
 			
-			// Pre-load presenters and subscribe to close events
 			_fadingPresenter = await _uiService.LoadUiAsync<FadingPresenter>();
 			_scalingPresenter = await _uiService.LoadUiAsync<ScalingPresenter>();
 			_fullFeaturedPresenter = await _uiService.LoadUiAsync<FullFeaturedPresenter>();

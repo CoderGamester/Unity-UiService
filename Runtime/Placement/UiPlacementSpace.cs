@@ -5,8 +5,13 @@ namespace GameLovers.UiService
 	/// </summary>
 	public enum UiPlacementSpace
 	{
-		ScreenRoot = 0, // Uses the service-owned screen hierarchy.
-		WorldRoot = 1, // Uses the service-owned world hierarchy.
-		FollowTarget = 2 // Uses a caller-supplied runtime target.
+		/// <summary>Uses the service-owned screen hierarchy.</summary>
+		ScreenRoot = 0,
+
+		/// <summary>Uses the service-owned world hierarchy.</summary>
+		WorldRoot = 1,
+
+		/// <summary>Requires a caller-supplied target and is unavailable for UI sets.</summary>
+		FollowTarget = 2
 	}
 }

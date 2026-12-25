@@ -2,7 +2,7 @@
   "name": "com.gamelovers.uiservice",
   "displayName": "GameLovers UiService",
   "author": "Miguel Tomas",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "unity": "6000.0",
   "license": "MIT",
   "description": "URP-only UI orchestration: presenter lifecycles, UI sets, uGUI and UI Toolkit support, and PrefabRegistry, Resources, or Addressables loading.",

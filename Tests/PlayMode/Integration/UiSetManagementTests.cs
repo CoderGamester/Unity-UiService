@@ -163,8 +163,6 @@ namespace GameLovers.UiService.Tests.PlayMode
 			Assert.AreEqual(0, _service.GetLoadedPresenters().Count);
 		}
 
-		#region OpenUiSetAsync Tests
-
 		[UnityTest]
 		// ADMIT: UiService.OpenUiSetAsync must queue an OpenUiAsync per set entry, or it awaits an empty task list
 		// and reports success while opening nothing.
@@ -240,10 +238,6 @@ namespace GameLovers.UiService.Tests.PlayMode
 			// Assert
 			Assert.AreEqual(0, _service.VisiblePresenters.Count);
 		}
-
-		#endregion
-
-		#region Cross-Operation Compatibility Tests (Set + Individual methods)
 
 		[UnityTest]
 		// ADMIT: exercises UiService.CloseAllUiSet against presenters opened through the individual OpenUiAsync(Type) path; no unique one-line pin.
@@ -360,10 +354,6 @@ namespace GameLovers.UiService.Tests.PlayMode
 			Assert.AreEqual(0, _service.VisiblePresenters.Count);
 		}
 
-		#endregion
-
-		#region ResolveInstanceAddress Consistency Tests
-
 		[UnityTest]
 		// ADMIT: UiService.OpenUiAsync(Type) must use config.Address, not string.Empty, as the default instance
 		// address — that consistency is what lets set operations later find individually-opened presenters.
@@ -403,10 +393,6 @@ namespace GameLovers.UiService.Tests.PlayMode
 			Assert.AreEqual("test_presenter", loaded[0].Address);
 		}
 
-		#endregion
-
-		#region Unload Set with Open Presenters
-
 		[UnityTest]
 		// ADMIT: UiService.UnloadUiSet's per-entry TryFindPresenter test must admit presenters that are still
 		// visible; gating it wrongly would leave an open set permanently loaded.
@@ -428,10 +414,6 @@ namespace GameLovers.UiService.Tests.PlayMode
 			// Assert - Should unload (and implicitly close)
 			Assert.AreEqual(0, _service.GetLoadedPresenters().Count);
 		}
-
-		#endregion
-
-		#region OpenUiSetAsync Edge Cases
 
 		[Test]
 		// ADMIT: UiService.OpenUiSetAsync must reject an unknown setId with KeyNotFoundException; callers catch that
@@ -470,6 +452,5 @@ namespace GameLovers.UiService.Tests.PlayMode
 			Assert.AreEqual(2, _service.GetLoadedPresenters().Count);
 		}
 
-		#endregion
 	}
 }

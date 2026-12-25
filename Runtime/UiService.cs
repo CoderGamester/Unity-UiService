@@ -14,14 +14,13 @@ namespace GameLovers.UiService
 	/// <inheritdoc />
 	public class UiService : IUiServiceInit
 	{
+		/// <summary>Reports the previous and current device orientations. Subscribers own their listeners.</summary>
 		public static readonly UnityEvent<DeviceOrientation, DeviceOrientation> OnOrientationChanged = new ();
+
+		/// <summary>Reports the previous and current screen sizes in pixels. Subscribers own their listeners.</summary>
 		public static readonly UnityEvent<Vector2, Vector2> OnResolutionChanged = new ();
 
-		/// <summary>
-		/// Internal static reference to the most recently created UiService instance.
-		/// Used by editor tools to access the active service during play mode.
-		/// Only accessible to editor code within this package.
-		/// </summary>
+		/// <summary>The most recently constructed service, used by the Editor presenter manager.</summary>
 		internal static UiService CurrentService { get; private set; }
 		
 		private readonly IUiAssetLoader _assetLoader;
@@ -45,6 +44,7 @@ namespace GameLovers.UiService
 		/// <inheritdoc />
 		public IReadOnlyList<UiInstanceId> VisiblePresenters => _visiblePresentersReadOnly;
 
+		/// <summary>Creates a service that loads presenters through Addressables.</summary>
 		public UiService() : this(new AddressablesUiAssetLoader()) { }
 
 		public UiService(IUiAssetLoader assetLoader)
@@ -57,6 +57,10 @@ namespace GameLovers.UiService
 		{
 		}
 
+		/// <summary>Creates a service with the given loader, placement strategy, and input router.</summary>
+		/// <param name="assetLoader">Instantiates and releases the service's loaded presenters.</param>
+		/// <param name="placement">When null, initialization creates placement using the service's UI root.</param>
+		/// <param name="inputRouter">When supplied, prepares resolved surfaces for input.</param>
 		public UiService(
 			IUiAssetLoader assetLoader,
 			IUiPlacement placement,
@@ -66,10 +70,8 @@ namespace GameLovers.UiService
 			_placement = placement;
 			_inputRouter = inputRouter;
 			
-			// Set static reference for editor/debugging access
 			CurrentService = this;
 			
-			// Initialize readonly wrappers to avoid allocations on property access
 			_uiSetsReadOnly = new ReadOnlyDictionary<int, UiSetConfig>(_uiSets);
 			_visiblePresentersReadOnly = new ReadOnlyCollection<UiInstanceId>(_visibleUiList);
 		}
@@ -339,7 +341,7 @@ namespace GameLovers.UiService
 		/// <inheritdoc />
 		public async UniTask<UiPresenter> LoadUiAsync(Type type, bool openAfter = false, CancellationToken cancellationToken = default)
 		{
-			// The default address must agree with the address used by UI sets.
+			// Use the configured address so type-based loads and set operations share the same instance.
 			var config = GetLoadConfig(type);
 			return await LoadUiAsync(type, config.Address, openAfter, cancellationToken);
 		}
@@ -399,7 +401,7 @@ namespace GameLovers.UiService
 				loadToken.ThrowIfCancellationRequested();
 			}
 
-			// Double check if the same UiPresenter was already loaded. This can happen if the coder spam calls LoadUiAsync
+			// An overlapping request can register the same instance while this load is pending.
 			if (TryFindPresenter(type, instanceAddress, out var uiDouble))
 			{
 				_assetLoader.UnloadAsset(gameObject);
@@ -503,7 +505,7 @@ namespace GameLovers.UiService
 		/// <inheritdoc />
 		public async UniTask<UiPresenter> OpenUiAsync(Type type, CancellationToken cancellationToken = default)
 		{
-			// Use config.Address as the default/singleton instance address to ensure consistency with UI set operations. ResolveInstanceAddress is only for existing instances
+			// Match set operations by opening the configured instance.
 			if (!_uiConfigs.TryGetValue(type, out var config))
 			{
 				throw new KeyNotFoundException($"The UiConfig of type {type} was not added to the service. Call {nameof(AddUiConfig)} first");
@@ -537,7 +539,6 @@ namespace GameLovers.UiService
 		/// <inheritdoc />
 		public async UniTask<UiPresenter> OpenUiAsync<TData>(Type type, TData initialData, CancellationToken cancellationToken = default) where TData : struct
 		{
-			// Use config.Address as the default/singleton instance address to ensure consistency with UI set operations. ResolveInstanceAddress is only for existing instances
 			if (!_uiConfigs.TryGetValue(type, out var config))
 			{
 				throw new KeyNotFoundException($"The UiConfig of type {type} was not added to the service. Call {nameof(AddUiConfig)} first");
@@ -676,7 +677,8 @@ namespace GameLovers.UiService
 		}
 
 		/// <summary>
-		/// Disposes of the UI service, cleaning up all resources and unsubscribing from events.
+		/// Cancels outstanding loads, releases owned presenters and destroys the service's UI root.
+		/// Static event listeners belong to their subscribers.
 		/// </summary>
 		public void Dispose()
 		{
@@ -687,7 +689,6 @@ namespace GameLovers.UiService
 
 			_disposed = true;
 
-			// Clear static reference
 			if (CurrentService == this)
 			{
 				CurrentService = null;
@@ -706,10 +707,9 @@ namespace GameLovers.UiService
 				_loadLifetime.Dispose();
 			}
 
-			// Close all visible UI
 			CloseAllUi();
 
-			// Unload all UI presenters
+			// Snapshot the IDs because unloading mutates the presenter registry.
 			var presenterInstances = new List<UiInstanceId>();
 			foreach (var kvp in _uiPresenters)
 			{
@@ -732,16 +732,11 @@ namespace GameLovers.UiService
 				}
 			}
 
-			// Clear all collections
 			_uiPresenters.Clear();
 			_visibleUiList.Clear();
 			_uiConfigs.Clear();
 			_uiSets.Clear();
 
-			// Clean up static events
-			// Note: We don't call RemoveAllListeners on static UnityEvents as it would affect other instances
-
-			// Destroy UI parent GameObject
 			if (_uiParent != null)
 			{
 				Object.Destroy(_uiParent.gameObject);
@@ -800,9 +795,7 @@ namespace GameLovers.UiService
 
 		private void ValidateSetPlacements()
 		{
-			// A set load has no caller-supplied follow target, so a FollowTarget member could only
-			// fail later inside DefaultUiPlacement. Reject the combination at Init where the config
-			// author can still see which set and which presenter are wrong.
+			// Set operations have no runtime follow target. Reject incompatible placement at initialization.
 			foreach (var set in _uiSets.Values)
 			{
 				foreach (var instanceId in set.UiInstanceIds)
@@ -875,13 +868,11 @@ namespace GameLovers.UiService
 			return ui;
 		}
 
-		// Resolves against ALREADY-LOADED instances only, so it must not be used by Load/Open paths that
-		// create new ones. Multiple instances resolve to the first found, with a warning.
+		// Type-only operations on loaded presenters resolve here. Load and open use the configured address.
 		private string ResolveInstanceAddress(Type type)
 		{
 			if (!_uiPresenters.TryGetValue(type, out var instances))
 			{
-				// No instances loaded - return empty string for default/singleton instance
 				return string.Empty;
 			}
 			
@@ -890,7 +881,6 @@ namespace GameLovers.UiService
 				return instances[0].Address;
 			}
 			
-			// Multiple instances found - log warning and return the first
 			var instanceNames = new List<string>(instances.Count);
 			foreach (var instance in instances)
 			{

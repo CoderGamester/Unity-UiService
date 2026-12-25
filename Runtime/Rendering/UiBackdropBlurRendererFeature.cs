@@ -79,7 +79,6 @@ namespace GameLovers.UiService.Rendering
 		/// <summary>Authored colour multiplied over the blurred result.</summary>
 		internal Color Tint => _tint;
 
-		/// <summary>Exposes the created blur material for tests; production code has no need to reach it.</summary>
 		internal Material BlurMaterialInternal => _blurMaterial;
 
 		/// <inheritdoc />

@@ -37,13 +37,11 @@ namespace GameLovers.UiService.Examples
 
 		private void Start()
 		{
-			// Initialize UI Service
 			var loader = new PrefabRegistryUiAssetLoader(_uiConfigs);
 
 			_uiService = new UiService(loader);
 			_uiService.Init(_uiConfigs);
 			
-			// Setup button listeners
 			_spawnPopupButton?.onClick.AddListener(SpawnNewPopupWrapper);
 			_closeAllButton?.onClick.AddListener(CloseAllPopups);
 			_closeRecentButton?.onClick.AddListener(CloseRecentPopup);
@@ -80,15 +78,12 @@ namespace GameLovers.UiService.Examples
 				InstanceAddress = instanceAddress
 			};
 			
-			// Load with a specific instance address
-			// This allows multiple instances of the same UI type
+			// A unique address lets this popup coexist with other instances of the same type.
 			var presenter = await _uiService.LoadUiAsync(typeof(NotificationPopupPresenter), instanceAddress, openAfter: false);
 			
-			// Subscribe to close events
 			var popup = (NotificationPopupPresenter)presenter;
 			popup.OnCloseRequested.AddListener(() => OnPopupClosed(instanceAddress));
 			
-			// Open with instance address and data
 			await _uiService.OpenUiAsync(typeof(NotificationPopupPresenter), instanceAddress, data);
 			
 			_activePopupIds.Add(instanceAddress);
@@ -106,10 +101,9 @@ namespace GameLovers.UiService.Examples
 				return;
 			}
 			
-			var instanceAddress = _activePopupIds[^1]; // Last one
+			var instanceAddress = _activePopupIds[^1];
 			_activePopupIds.RemoveAt(_activePopupIds.Count - 1);
 			
-			// Close and unload with instance address.
 			_uiService.CloseUi(typeof(NotificationPopupPresenter), instanceAddress, destroy: true);
 			
 			UpdateStatus($"Popup closed. Remaining: {_activePopupIds.Count}");
@@ -126,8 +120,6 @@ namespace GameLovers.UiService.Examples
 				return;
 			}
 			
-			// Close each popup by its instance address.
-			// As of v1.2.0, destroy:true is safe for multi-instance presenters (no ambiguity).
 			foreach (var instanceAddress in _activePopupIds)
 			{
 				_uiService.CloseUi(typeof(NotificationPopupPresenter), instanceAddress, destroy: true);

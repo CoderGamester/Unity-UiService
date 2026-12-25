@@ -203,8 +203,6 @@ namespace GameLovers.UiService.Tests.PlayMode
 			Assert.IsNotNull(caughtException);
 		}
 
-		#region Visibility State Consistency Tests
-
 		/// <summary>
 		/// Verifies that LoadUiAsync on an already-visible presenter does NOT change visibility.
 		/// LoadUiAsync is a load operation, not a visibility management operation.
@@ -391,8 +389,6 @@ namespace GameLovers.UiService.Tests.PlayMode
 			Assert.That(presenter.OpenCount, Is.EqualTo(openCountBefore + 1));
 			Assert.That(presenter.OpenTransitionCompletedCount, Is.EqualTo(openTransitionCountBefore + 1));
 		}
-
-		#endregion
 
 		[UnityTest]
 		// ADMIT: exercises UiService.LoadUiAsync(Type, string, bool, CancellationToken)'s explicit-instanceAddress registration; no unique one-line pin.

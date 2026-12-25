@@ -16,8 +16,6 @@ namespace GameLoversEditor.UiService
 	/// </summary>
 	public class UiPresenterManagerWindow : EditorWindow
 	{
-		private bool _autoRefresh = true;
-		private double _lastRefreshTime;
 		private const double RefreshInterval = 0.5; // seconds
 		
 		private const string StatsExplanation = 
@@ -33,6 +31,17 @@ namespace GameLoversEditor.UiService
 			"• Actions: OPEN/CLOSE toggles visibility; Unload removes from memory.\n" +
 			"• Instance: Multi-instance address ('(default)' for singleton presenters).";
 		
+		private static readonly (float minWidth, int flexGrow)[] _columnDefinitions =
+		{
+			(120, 6), // Type
+			(60, 1),  // Status
+			(140, 2), // Actions
+			(120, 1)  // Instance
+		};
+
+		private bool _autoRefresh = true;
+		private double _lastRefreshTime;
+
 		private ScrollView _scrollView;
 		private Label _statsLabel;
 
@@ -68,16 +77,13 @@ namespace GameLoversEditor.UiService
 			var root = rootVisualElement;
 			root.Clear();
 			
-			// Header
 			var header = CreateHeader();
 			root.Add(header);
 			
-			// Stats explanation
 			var statsHelpBox = new HelpBox(StatsExplanation, HelpBoxMessageType.Info);
 			statsHelpBox.style.marginBottom = 5;
 			root.Add(statsHelpBox);
 			
-			// Stats bar
 			_statsLabel = new Label();
 			_statsLabel.style.paddingLeft = 10;
 			_statsLabel.style.paddingTop = 5;
@@ -88,28 +94,22 @@ namespace GameLoversEditor.UiService
 			_statsLabel.tooltip = "Total: loaded in memory | Opened: visible | Closed: hidden but loaded";
 			root.Add(_statsLabel);
 			
-			// Presenter list explanation
 			var presenterHelpBox = new HelpBox(PresenterExplanation, HelpBoxMessageType.Info);
 			presenterHelpBox.style.marginBottom = 5;
 			root.Add(presenterHelpBox);
 			
-			// Column Headers
 			var columnHeaders = CreateColumnHeaders();
 			root.Add(columnHeaders);
 			
-			// Scroll view
 			_scrollView = new ScrollView();
 			_scrollView.style.flexGrow = 1;
 			root.Add(_scrollView);
 			
-			// Footer
 			var footer = CreateFooter();
 			root.Add(footer);
 			
-			// Update content
 			UpdateContent();
 			
-			// Schedule periodic updates
 			root.schedule.Execute(() =>
 			{
 				if (_autoRefresh && Application.isPlaying && EditorApplication.timeSinceStartup - _lastRefreshTime > RefreshInterval)
@@ -148,18 +148,9 @@ namespace GameLoversEditor.UiService
 			return header;
 		}
 
-		// Column definitions: (minWidth, flexGrow) - Priority: Type (highest) > Actions > Status/Instance (lowest)
-		private static readonly (float minWidth, int flexGrow)[] ColumnDefs = 
-		{
-			(120, 6), // Type
-			(60, 1),  // Status
-			(140, 2), // Actions
-			(120, 1)  // Instance
-		};
-
 		private static void ApplyColumnStyle(VisualElement element, int columnIndex)
 		{
-			var (minWidth, flexGrow) = ColumnDefs[columnIndex];
+			var (minWidth, flexGrow) = _columnDefinitions[columnIndex];
 			element.style.minWidth = minWidth;
 			element.style.flexGrow = flexGrow;
 			element.style.flexShrink = 0;
@@ -264,7 +255,6 @@ namespace GameLoversEditor.UiService
 				row.style.backgroundColor = new Color(1, 1, 1, 0.03f);
 			}
 
-			// Type button (column 0) - clickable to select in hierarchy
 			var typeButton = new Button(() => 
 			{
 				Selection.activeGameObject = instance.Presenter.gameObject;
@@ -279,7 +269,6 @@ namespace GameLoversEditor.UiService
 			typeButton.style.marginRight = 5;
 			row.Add(typeButton);
 
-			// Status (column 1)
 			var statusContainer = new VisualElement();
 			ApplyColumnStyle(statusContainer, 1);
 			statusContainer.style.flexDirection = FlexDirection.Row;
@@ -303,7 +292,6 @@ namespace GameLoversEditor.UiService
 			statusContainer.Add(statusLabel);
 			row.Add(statusContainer);
 
-			// Actions (column 2)
 			var actionsContainer = new VisualElement();
 			ApplyColumnStyle(actionsContainer, 2);
 			actionsContainer.style.flexDirection = FlexDirection.Row;
@@ -338,7 +326,6 @@ namespace GameLoversEditor.UiService
 			}
 			row.Add(actionsContainer);
 
-			// Instance (column 3)
 			var instanceLabel = new Label(string.IsNullOrEmpty(instance.Address) ? "(default)" : instance.Address);
 			ApplyColumnStyle(instanceLabel, 3);
 			instanceLabel.style.paddingLeft = 10;

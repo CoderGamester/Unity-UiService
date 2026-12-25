@@ -40,7 +40,6 @@ namespace GameLovers.UiService.Examples
 
 		private void OnValidate()
 		{
-			// Auto-assign CanvasGroup in editor
 			_canvasGroup = _canvasGroup ?? GetComponent<CanvasGroup>();
 		}
 
@@ -48,7 +47,6 @@ namespace GameLovers.UiService.Examples
 		{
 			base.OnPresenterInitialized(presenter);
 			
-			// Ensure we have a CanvasGroup
 			if (_canvasGroup == null)
 			{
 				_canvasGroup = GetComponent<CanvasGroup>();
@@ -57,7 +55,6 @@ namespace GameLovers.UiService.Examples
 
 		public override void OnPresenterOpening()
 		{
-			// Start invisible
 			_canvasGroup.alpha = 0f;
 		}
 

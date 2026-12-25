@@ -541,16 +541,7 @@ public class MyPresenter : UiPresenter { }
 |----------|---------------|-------------------|
 | **PrefabRegistry** | None | ✅ Yes |
 | **Resources** | None | ✅ Yes |
-| **Addressables** | Yes (see below) | ❌ No |
-
-**Addressables Setup (required for that strategy):**
-1. Open **Window > Asset Management > Addressables > Groups**
-2. If no groups exist, click **Create Addressables Settings**
-3. Find `ExamplePresenter.prefab` in the sample folder
-4. Check the **Addressable** checkbox in the prefab's Inspector
-5. Set the address to `ExamplePresenter` (must match the config)
-6. For testing: **Window > Asset Management > Addressables > Groups > Play Mode Script** → select **Use Asset Database (fastest)**
-7. For builds: Build the Addressables catalog before building the player
+| **Addressables** | [Addressables setup](AssetLoadingStrategies/README.md#addressables-setup) | ❌ No |
 
 ---
 

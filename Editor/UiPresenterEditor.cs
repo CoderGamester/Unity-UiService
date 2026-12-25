@@ -23,13 +23,10 @@ namespace GameLoversEditor.UiService
 		{
 			var root = new VisualElement();
 			
-			// Draw default inspector
 			InspectorElement.FillDefaultInspector(root, serializedObject, this);
 			
-			// Add spacing
 			root.Add(CreateSpacer(10));
 			
-			// Controls section header
 			var header = new Label("UI Presenter Controls");
 			header.style.unityFontStyleAndWeight = FontStyle.Bold;
 			header.style.fontSize = 12;
@@ -37,20 +34,16 @@ namespace GameLoversEditor.UiService
 			
 			root.Add(CreateSpacer(5));
 			
-			// Status display
 			var statusRow = CreateStatusDisplay();
 			root.Add(statusRow);
 			
 			root.Add(CreateSpacer(5));
 			
-			// Controls container (will be populated based on play mode)
 			_controlsContainer = new VisualElement();
 			root.Add(_controlsContainer);
 			
-			// Update controls based on play mode
 			UpdateControls();
 			
-			// Schedule periodic updates in play mode
 			root.schedule.Execute(() =>
 			{
 				if (target != null)
@@ -72,7 +65,6 @@ namespace GameLoversEditor.UiService
 			statusLabel.style.width = 100;
 			container.Add(statusLabel);
 			
-			// Status indicator circle
 			_statusIndicator = new VisualElement();
 			_statusIndicator.style.width = 12;
 			_statusIndicator.style.height = 12;
@@ -83,7 +75,6 @@ namespace GameLoversEditor.UiService
 			_statusIndicator.style.marginRight = 5;
 			container.Add(_statusIndicator);
 			
-			// Status text
 			_statusLabel = new Label();
 			_statusLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
 			container.Add(_statusLabel);
@@ -129,7 +120,6 @@ namespace GameLoversEditor.UiService
 			
 			_controlsContainer.Add(CreateSpacer(5));
 			
-			// First row of buttons
 			var row1 = new VisualElement();
 			row1.style.flexDirection = FlexDirection.Row;
 			
@@ -147,7 +137,6 @@ namespace GameLoversEditor.UiService
 			_controlsContainer.Add(row1);
 			_controlsContainer.Add(CreateSpacer(5));
 			
-			// Destroy button
 			var closeDestroyButton = new Button(() =>
 			{
 				if (EditorUtility.DisplayDialog("Destroy UI", 

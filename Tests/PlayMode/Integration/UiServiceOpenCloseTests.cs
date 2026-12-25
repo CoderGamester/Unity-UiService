@@ -331,8 +331,6 @@ namespace GameLovers.UiService.Tests.PlayMode
 			Assert.AreEqual(1, presenter.CloseTransitionCompletedCount);
 		}
 
-		#region Data Setter Tests
-
 		[UnityTest]
 		// ADMIT: UiPresenter<T>.Data's setter must invoke OnSetData, or a live data update stores the value but
 		// never redraws the presenter.
@@ -442,8 +440,6 @@ namespace GameLovers.UiService.Tests.PlayMode
 			Assert.AreEqual("Update9", presenter.Data.Name);
 			Assert.AreEqual(10, presenter.OnSetDataCallCount);
 		}
-
-		#endregion
 
 		[UnityTest]
 		// ADMIT: UiService.AddUi must register the UiInstance under the caller's instanceAddress; collapsing it to

@@ -35,13 +35,11 @@ namespace GameLovers.UiService.Examples
 
 		private void Start()
 		{
-			// Initialize UI Service
 			var loader = new PrefabRegistryUiAssetLoader(_uiConfigs);
 
 			_uiService = new UiService(loader);
 			_uiService.Init(_uiConfigs);
 			
-			// Setup button listeners
 			_loadSetButton?.onClick.AddListener(LoadUiSetWrapper);
 			_openSetButton?.onClick.AddListener(OpenUiSetWrapper);
 			_closeSetButton?.onClick.AddListener(CloseUiSetExample);
@@ -68,12 +66,11 @@ namespace GameLovers.UiService.Examples
 		/// </summary>
 		public async UniTaskVoid LoadUiSetExample()
 		{
-			// LoadUiSetAsync returns a list of tasks, one per UI
+			// Await each pending load before reporting the preloaded presenters.
 			var loadTasks = _uiService.LoadUiSetAsync((int)UiSetId.GameHud);
 			
 			UpdateStatus($"  Started loading {loadTasks.Count} UIs...");
 			
-			// Wait for all UIs to load
 			var presenters = await UniTask.WhenAll(loadTasks);
 			
 			var names = string.Join(", ", presenters.Select(p => p.GetType().Name));
@@ -89,9 +86,6 @@ namespace GameLovers.UiService.Examples
 
 			try
 			{
-				// OpenUiSetAsync handles loading (if needed) and opening all UIs in the set
-				// with proper address handling, ensuring CloseAllUiSet and UnloadUiSet work correctly
-				// Returns all opened presenters in parallel
 				var presenters = await _uiService.OpenUiSetAsync((int)UiSetId.GameHud);
 				
 				var names = string.Join(", ", presenters.Select(p => p.GetType().Name));
@@ -108,7 +102,6 @@ namespace GameLovers.UiService.Examples
 		/// </summary>
 		public void CloseUiSetExample()
 		{
-			// CloseAllUiSet hides all UIs in the set but keeps them loaded
 			_uiService.CloseAllUiSet((int)UiSetId.GameHud);
 			
 			if (_uiService.VisiblePresenters.Count > 0)
@@ -128,7 +121,6 @@ namespace GameLovers.UiService.Examples
 		{
 			try
 			{
-				// UnloadUiSet destroys all UIs in the set
 				_uiService.UnloadUiSet((int)UiSetId.GameHud);
 				UpdateStatus("UI Set unloaded! All UIs have been destroyed.");
 			}

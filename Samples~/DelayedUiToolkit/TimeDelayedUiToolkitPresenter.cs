@@ -44,21 +44,18 @@ namespace GameLovers.UiService.Examples
 
 		private void SetupUI(VisualElement root)
 		{
-			// Unregister from old elements (may be stale after close/reopen)
+			// UI Toolkit can rebuild the tree on reopen, so release callbacks from the earlier tree first.
 			_closeButton?.UnregisterCallback<ClickEvent>(OnCloseButtonClicked);
 			
-			// Query fresh elements (UI Toolkit may recreate them on activate)
 			_titleLabel = root.Q<Label>("Title");
 			_statusLabel = root.Q<Label>("Message");
 			_closeButton = root.Q<Button>("CloseButton");
 
-			// Setup UI elements
 			if (_titleLabel != null)
 			{
 				_titleLabel.text = "Delayed UI Toolkit Example";
 			}
 
-			// Register callbacks on current elements
 			_closeButton?.RegisterCallback<ClickEvent>(OnCloseButtonClicked);
 		}
 
@@ -80,7 +77,6 @@ namespace GameLovers.UiService.Examples
 		{
 			base.OnOpenTransitionCompleted();
 			
-			// Update UI after delay
 			if (_statusLabel != null)
 			{
 				_statusLabel.text = $"Opened successfully after {_delayFeature.OpenDelayInSeconds}s!";

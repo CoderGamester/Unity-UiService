@@ -15,7 +15,7 @@ namespace GameLovers.UiService.Examples
 	[CreateAssetMenu(fileName = "UiSetsSampleConfigs", menuName = "GameLovers UiService Samples/UiSets Sample Configs")]
 	public class UiSetsSampleConfigs : PrefabRegistryUiConfigs
 	{
-		// No additional implementation needed - this class exists solely for the custom editor targeting
+		// The sample asset type selects the inspector that supplies set names.
 	}
 }
 

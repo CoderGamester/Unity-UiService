@@ -25,7 +25,6 @@ namespace GameLoversEditor.UiService
 	[CustomEditor(typeof(AddressablesUiConfigs))]
 	public class DefaultAddressablesUiConfigsEditor : AddressablesUiConfigsEditor<DefaultUiSetId>
 	{
-		// No additional implementation needed - uses Addressables loader functionality by default
 	}
 
 	/// <summary>
@@ -36,7 +35,6 @@ namespace GameLoversEditor.UiService
 	[CustomEditor(typeof(ResourcesUiConfigs))]
 	public class DefaultResourcesUiConfigsEditor : ResourcesUiConfigsEditor<DefaultUiSetId>
 	{
-		// No additional implementation needed - uses Resources loader functionality by default
 	}
 
 	/// <summary>
@@ -47,6 +45,5 @@ namespace GameLoversEditor.UiService
 	[CustomEditor(typeof(PrefabRegistryUiConfigs))]
 	public class DefaultPrefabRegistryUiConfigsEditor : PrefabRegistryUiConfigsEditor<DefaultUiSetId>
 	{
-		// No additional implementation needed - uses PrefabRegistry loader functionality by default
 	}
 }

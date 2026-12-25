@@ -19,14 +19,6 @@ namespace GameLovers.UiService
 		private UniTaskCompletionSource _openTransitionCompletion;
 		private UniTaskCompletionSource _closeTransitionCompletion;
 
-		/// <summary>Assigns the animation and its clips in code, for tests and generated prefabs.</summary>
-		internal void SetAnimation(Animation animation, AnimationClip introClip = null, AnimationClip outroClip = null)
-		{
-			_animation = animation;
-			_introAnimationClip = introClip;
-			_outroAnimationClip = outroClip;
-		}
-
 		/// <summary>
 		/// Gets the Animation component
 		/// </summary>
@@ -79,6 +71,13 @@ namespace GameLovers.UiService
 			{
 				CloseWithAnimationAsync().Forget();
 			}
+		}
+
+		internal void SetAnimation(Animation animation, AnimationClip introClip = null, AnimationClip outroClip = null)
+		{
+			_animation = animation;
+			_introAnimationClip = introClip;
+			_outroAnimationClip = outroClip;
 		}
 
 		/// <summary>
@@ -145,7 +144,6 @@ namespace GameLovers.UiService
 
 			if (this && gameObject)
 			{
-				// Note: Visibility (SetActive) is now handled by UiPresenter after all transitions complete
 				OnClosedCompleted();
 			}
 			
