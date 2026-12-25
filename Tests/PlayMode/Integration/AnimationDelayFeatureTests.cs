@@ -1,6 +1,7 @@
 using System.Collections;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace GameLovers.UiService.Tests.PlayMode
@@ -11,6 +12,8 @@ namespace GameLovers.UiService.Tests.PlayMode
 	[TestFixture]
 	public class AnimationDelayFeatureTests
 	{
+		private static readonly bool[] _openingCases = { true, false };
+
 		private MockAssetLoader _mockLoader;
 		private UiService _service;
 
@@ -171,6 +174,53 @@ namespace GameLovers.UiService.Tests.PlayMode
 				new[] { "OnOpenStarted", "OnOpenedCompleted", "OnCloseStarted", "OnClosedCompleted" },
 				hooks,
 				"Open hooks must fire in order before close hooks; close hooks must fire after CloseTransitionTask completes");
+		}
+
+		[UnityTest, Timeout(10000)]
+		// ADMIT: AnimationDelayFeature open and close animations must each settle the task created by that invocation.
+		// RCR: AnimationDelayFeature.cs OpenWithAnimationAsync — restore 82db5fd implementation
+		// → RED (first open animation expected Succeeded, was Pending). 2026-12-25
+		// RCR: AnimationDelayFeature.cs CloseWithAnimationAsync — restore 82db5fd implementation
+		// → RED (first close animation expected Succeeded, was Pending). 2026-12-25
+		public IEnumerator TransitionTask_OverlappingClips_SettlesEachInvocationIndependently(
+			[ValueSource(nameof(_openingCases))] bool opening)
+		{
+			TestAnimationDelayPresenter presenter = null;
+			yield return _service.OpenUiAsync<TestAnimationDelayPresenter>().ToCoroutine(value => presenter = value);
+			var feature = presenter.AnimationFeature;
+			var animation = feature.AnimationComponent;
+			var firstClip = new AnimationClip { legacy = true, name = "FirstTransition" };
+			var secondClip = new AnimationClip { legacy = true, name = "SecondTransition" };
+			try
+			{
+				var clip = firstClip;
+				yield return DelayTransitionAssertions.SettleSeparately(seconds =>
+				{
+					clip.SetCurve(string.Empty, typeof(Transform), "localPosition.x", AnimationCurve.Linear(0f, 0f, seconds, 1f));
+					animation.AddClip(clip, clip.name);
+					feature.SetAnimation(animation, clip, clip);
+					if (opening)
+					{
+						feature.OnPresenterOpened();
+					}
+					else
+					{
+						feature.OnPresenterClosing();
+					}
+
+					Assert.That(animation.clip, Is.SameAs(clip));
+					clip = secondClip;
+				}, () => opening ? feature.OpenTransitionTask : feature.CloseTransitionTask);
+			}
+			finally
+			{
+				animation.Stop();
+				animation.RemoveClip(firstClip);
+				animation.RemoveClip(secondClip);
+				feature.SetAnimation(animation);
+				Object.DestroyImmediate(firstClip);
+				Object.DestroyImmediate(secondClip);
+			}
 		}
 
 		[UnityTest]

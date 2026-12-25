@@ -107,7 +107,8 @@ namespace GameLovers.UiService
 
 		private async UniTask InternalOpenProcessAsync()
 		{
-			_openTransitionCompletion = new UniTaskCompletionSource();
+			var completion = new UniTaskCompletionSource();
+			_openTransitionCompletion = completion;
 
 			NotifyFeaturesOpening();
 			gameObject.SetActive(true);
@@ -116,15 +117,12 @@ namespace GameLovers.UiService
 
 			await WaitForOpenTransitionsAsync();
 
-			if (!this)
+			if (this && _openTransitionCompletion == completion)
 			{
-				_openTransitionCompletion?.TrySetResult();
-				return;
+				OnOpenTransitionCompleted();
 			}
 
-			OnOpenTransitionCompleted();
-
-			_openTransitionCompletion.TrySetResult();
+			completion.TrySetResult();
 		}
 
 		private async UniTask InternalCloseProcessAsync(bool destroy)

@@ -97,9 +97,9 @@ namespace GameLovers.UiService.Tests.PlayMode
 		}
 
 		[UnityTest]
-		// ADMIT: exercises UiCameraStackFeature.InsertIntoStack's _isStacked re-entry guard on a repeated OnPresenterOpening; no unique one-line pin.
-		// RCR: no isolated mutation - reddens under OnPresenterOpening_InsertsOverlayCameraIntoBaseStack's mutation (radius 4, verified).
-		// Shared-path coverage, not a duplicate.
+		// ADMIT: UiCameraStackFeature.InsertIntoStack must leave one overlay entry when opening repeats.
+		// RCR: UiCameraStackFeature.cs InsertIntoStack — add the tracked overlay before returning on IsStacked
+		// → RED (overlay count expected 1, was 2). 2026-12-25
 		public IEnumerator OnPresenterOpening_CalledTwice_DoesNotDoubleInsert()
 		{
 			_feature.OnPresenterInitialized(null);
@@ -118,10 +118,9 @@ namespace GameLovers.UiService.Tests.PlayMode
 		}
 
 		[UnityTest]
-		// ADMIT: UiCameraStackFeature.RemoveFromStack must remove the overlay camera from the base camera's stack on
-		// disable, or a closed presenter's camera keeps rendering as part of every subsequent frame.
-		// RCR: UiCameraStackFeature.cs RemoveFromStack — comment out the
-		// `...cameraStack.Remove(_overlayCamera);` call → RED (the stack still contains the overlay camera). 2026-08-02
+		// ADMIT: UiCameraStackFeature.RemoveFromStack must detach the overlay from the base camera on disable.
+		// RCR: UiCameraStackFeature.cs method:UiCameraStackFeature.RemoveFromStack — change
+		// `stack.Remove(overlay);` to `` → RED (overlay still in stack). 2026-12-25
 		public IEnumerator DisablingPresenter_RemovesOverlayCameraFromStack()
 		{
 			_feature.OnPresenterInitialized(null);
@@ -136,10 +135,69 @@ namespace GameLovers.UiService.Tests.PlayMode
 		}
 
 		[UnityTest]
-		// ADMIT: UiCameraStackFeature.RemoveFromStack must clear _isStacked, or the reopen path short-circuits on its
-		// own stale flag and the camera is never re-inserted.
-		// RCR: UiCameraStackFeature.cs RemoveFromStack — comment out the trailing `_isStacked = false;` → RED
-		// (the stack does not contain the overlay camera after reopening). 2026-08-02
+		// ADMIT: UiCameraStackFeature.RemoveFromStack must remove the overlay from the stack it joined.
+		// RCR: UiCameraStackFeature.cs RemoveFromStack — restore 82db5fd resolver-based cleanup
+		// → RED (original stack still contained overlay). 2026-12-25
+		public IEnumerator DisablingPresenter_BaseCameraChanges_RemovesOverlayFromOriginalStack()
+		{
+			var nextBaseObject = new GameObject("NextBaseCamera");
+			var otherOverlayObject = new GameObject("OtherOverlayCamera");
+			try
+			{
+				var nextBaseCamera = nextBaseObject.AddComponent<Camera>();
+				var nextStack = nextBaseCamera.GetUniversalAdditionalCameraData().cameraStack;
+				var otherOverlay = otherOverlayObject.AddComponent<Camera>();
+				otherOverlay.GetUniversalAdditionalCameraData().renderType = CameraRenderType.Overlay;
+				nextStack.Add(otherOverlay);
+				var currentBaseCamera = _baseCamera;
+				_feature.BaseCameraResolver = () => currentBaseCamera;
+				_feature.OnPresenterInitialized(null);
+				_feature.OnPresenterOpening();
+				var originalStack = _baseCamera.GetUniversalAdditionalCameraData().cameraStack;
+
+				Assert.That(originalStack.Contains(_overlayCamera), Is.True);
+				Assert.That(_overlayCamera.isActiveAndEnabled, Is.True);
+
+				currentBaseCamera = nextBaseCamera;
+				_presenterGo.SetActive(false);
+
+				Assert.That(originalStack.Contains(_overlayCamera), Is.False, "Disable must remove the overlay from its original stack.");
+				Assert.That(nextStack, Is.EqualTo(new[] { otherOverlay }));
+				Assert.That(_overlayCamera.enabled, Is.False);
+			}
+			finally
+			{
+				Object.DestroyImmediate(nextBaseObject);
+				Object.DestroyImmediate(otherOverlayObject);
+			}
+
+			yield return null;
+		}
+
+		[UnityTest]
+		// ADMIT: UiCameraStackFeature.IsStacked must reflect changes to the attached URP stack.
+		// RCR: UiCameraStackFeature.cs IsStacked — restore 82db5fd cached membership behavior
+		// → RED (IsStacked expected False, was True after external removal). 2026-12-25
+		public IEnumerator IsStacked_ExternalStackRemoval_ReportsActualMembership()
+		{
+			_feature.OnPresenterInitialized(null);
+			_feature.OnPresenterOpening();
+			var stack = _baseCamera.GetUniversalAdditionalCameraData().cameraStack;
+
+			Assert.That(_feature.IsStacked, Is.True);
+			Assert.That(_overlayCamera.isActiveAndEnabled, Is.True);
+			Assert.That(stack.Remove(_overlayCamera), Is.True);
+
+			Assert.That(_feature.IsStacked, Is.False);
+			_presenterGo.SetActive(false);
+			Assert.That(_overlayCamera.enabled, Is.False);
+			yield return null;
+		}
+
+		[UnityTest]
+		// ADMIT: UiCameraStackFeature.RemoveFromStack must preserve the camera resolver for reopening.
+		// RCR: UiCameraStackFeature.cs RemoveFromStack — add `_baseCameraResolver = null;` during detach
+		// → RED (overlay missing from the stack after reopening). 2026-12-25
 		public IEnumerator Reopen_AfterDisable_ReInsertsIntoStack()
 		{
 			_feature.OnPresenterInitialized(null);

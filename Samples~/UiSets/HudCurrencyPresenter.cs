@@ -21,9 +21,6 @@ namespace GameLovers.UiService.Examples
 		/// </summary>
 		public UnityEvent OnCloseRequested { get; } = new UnityEvent();
 
-		private int _gold = 1000;
-		private int _gems = 50;
-
 		protected override void OnInitialized()
 		{
 			base.OnInitialized();
@@ -56,21 +53,14 @@ namespace GameLovers.UiService.Examples
 		/// </summary>
 		public void SetCurrency(int gold, int gems)
 		{
-			_gold = gold;
-			_gems = gems;
-			UpdateCurrencyDisplay();
-		}
-
-		private void UpdateCurrencyDisplay()
-		{
 			if (_goldText != null)
 			{
-				_goldText.text = "Gold: " + FormatNumber(_gold);
+				_goldText.text = "Gold: " + FormatNumber(gold);
 			}
 
 			if (_gemsText != null)
 			{
-				_gemsText.text = "Gems: " + FormatNumber(_gems);
+				_gemsText.text = "Gems: " + FormatNumber(gems);
 			}
 		}
 

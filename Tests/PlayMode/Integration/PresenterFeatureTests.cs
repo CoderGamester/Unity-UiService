@@ -109,6 +109,12 @@ namespace GameLovers.UiService.Tests.PlayMode
 			_closeTransitionCompletion = new UniTaskCompletionSource();
 		}
 
+		public System.Action CaptureOpenTransitionCompletion()
+		{
+			var completion = _openTransitionCompletion;
+			return () => completion.TrySetResult();
+		}
+
 		public void CompleteOpenTransition() => _openTransitionCompletion?.TrySetResult();
 		public void CompleteCloseTransition() => _closeTransitionCompletion?.TrySetResult();
 	}
@@ -270,6 +276,43 @@ namespace GameLovers.UiService.Tests.PlayMode
 			yield return null;
 
 			Assert.IsTrue(presenter.WasOpenTransitionCompleted);
+		}
+
+		[UnityTest]
+		// ADMIT: UiPresenter.InternalOpenProcessAsync settles each open and publishes only the current completion hook.
+		// RCR: UiPresenter.cs InternalOpenProcessAsync — restore 82db5fd implementation
+		// → RED (first open expected Succeeded, was Pending). 2026-12-25
+		// RCR: UiPresenter.cs method:UiPresenter.InternalOpenProcessAsync — change
+		// `if (this && _openTransitionCompletion == completion)` to `if (this)`
+		// → RED (superseded open published the completion hook). 2026-12-25
+		public IEnumerator OpenTransitionTask_ReopensBeforeFirstOpenFinishes_SettlesEachOpenIndependently()
+		{
+			TestPresenterWithTransitionFeature presenter = null;
+			yield return _service.OpenUiAsync<TestPresenterWithTransitionFeature>().ToCoroutine(value => presenter = value);
+			var firstOpen = presenter.OpenTransitionTask;
+			var completeFirstFeature = presenter.TransitionFeature.CaptureOpenTransitionCompletion();
+
+			_service.CloseUi<TestPresenterWithTransitionFeature>();
+			presenter.TransitionFeature.CompleteCloseTransition();
+			yield return _service.OpenUiAsync<TestPresenterWithTransitionFeature>().ToCoroutine();
+			var secondOpen = presenter.OpenTransitionTask;
+
+			Assert.That(firstOpen.Status, Is.EqualTo(UniTaskStatus.Pending));
+			Assert.That(secondOpen.Status, Is.EqualTo(UniTaskStatus.Pending));
+			Assert.That(presenter.WasOpenTransitionCompleted, Is.False);
+
+			completeFirstFeature();
+			yield return null;
+
+			Assert.That(firstOpen.Status, Is.EqualTo(UniTaskStatus.Succeeded), "The first task should settle when its feature completes.");
+			Assert.That(secondOpen.Status, Is.EqualTo(UniTaskStatus.Pending), "The reopened presenter still has a pending feature.");
+			Assert.That(presenter.WasOpenTransitionCompleted, Is.False, "A superseded open must not publish the completion hook.");
+
+			presenter.TransitionFeature.CompleteOpenTransition();
+			yield return null;
+
+			Assert.That(secondOpen.Status, Is.EqualTo(UniTaskStatus.Succeeded));
+			Assert.That(presenter.WasOpenTransitionCompleted, Is.True);
 		}
 
 		[UnityTest]
