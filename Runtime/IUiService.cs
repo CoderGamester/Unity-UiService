@@ -292,6 +292,9 @@ namespace GameLovers.UiService
 		/// </summary>
 		/// <remarks>Each presenter configuration requires a type and a non-empty loader address.</remarks>
 		/// <exception cref="ArgumentNullException">The configuration asset is null.</exception>
+		/// <exception cref="ArgumentException">
+		/// A presenter type has no loader address, an address has no presenter type, or a set uses follow-target placement.
+		/// </exception>
 		void Init(UiConfigs configs);
 	}
 }
