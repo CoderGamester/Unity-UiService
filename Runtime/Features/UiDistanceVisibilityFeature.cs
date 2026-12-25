@@ -18,8 +18,7 @@ namespace GameLovers.UiService
 
 		private Camera _cachedCamera;
 		private IUiRenderActivity _renderActivity;
-		private bool _hasVisibilityState;
-		private bool _isVisible = true;
+		private bool? _isVisible;
 		private int _nextCameraResolveFrame;
 
 		/// <summary>The position tested against the camera, or this presenter when null.</summary>
@@ -69,7 +68,7 @@ namespace GameLovers.UiService
 		}
 
 		/// <summary>Whether renderer output and backend render work are currently enabled.</summary>
-		public bool IsVisible => !_hasVisibilityState || _isVisible;
+		public bool IsVisible => _isVisible ?? true;
 
 		/// <summary>The optional backend-specific render-work controller.</summary>
 		public IUiRenderActivity RenderActivity
@@ -78,9 +77,9 @@ namespace GameLovers.UiService
 			set
 			{
 				_renderActivity = value;
-				if (_hasVisibilityState)
+				if (_isVisible is bool isVisible)
 				{
-					_renderActivity?.SetRenderActive(_isVisible);
+					_renderActivity?.SetRenderActive(isVisible);
 				}
 			}
 		}
@@ -130,20 +129,20 @@ namespace GameLovers.UiService
 			}
 
 			var observedTransform = _target != null ? _target : transform;
-			var threshold = !_hasVisibilityState
-				? _maxDistance
-				: _isVisible
-					? _maxDistance + _hysteresis
-					: Mathf.Max(0f, _maxDistance - _hysteresis);
+			var threshold = _isVisible switch
+			{
+				true => _maxDistance + _hysteresis,
+				false => Mathf.Max(0f, _maxDistance - _hysteresis),
+				_ => _maxDistance
+			};
 			var offset = observedTransform.position - resolvedCamera.transform.position;
 			var isVisible = offset.sqrMagnitude <= threshold * threshold;
 
-			if (!force && _hasVisibilityState && isVisible == _isVisible)
+			if (!force && isVisible == _isVisible)
 			{
 				return;
 			}
 
-			_hasVisibilityState = true;
 			_isVisible = isVisible;
 			SetRenderActive(isVisible);
 		}

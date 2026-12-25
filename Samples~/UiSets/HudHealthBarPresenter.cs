@@ -21,9 +21,6 @@ namespace GameLovers.UiService.Examples
 		/// </summary>
 		public UnityEvent OnCloseRequested { get; } = new UnityEvent();
 
-		private float _currentHealth = 100f;
-		private float _maxHealth = 100f;
-
 		protected override void OnInitialized()
 		{
 			base.OnInitialized();
@@ -55,21 +52,14 @@ namespace GameLovers.UiService.Examples
 		/// </summary>
 		public void SetHealth(float current, float max)
 		{
-			_currentHealth = current;
-			_maxHealth = max;
-			UpdateHealthDisplay();
-		}
-
-		private void UpdateHealthDisplay()
-		{
-			if (_healthSlider != null)
-			{
-				_healthSlider.value = _currentHealth / _maxHealth;
-			}
-
 			if (_healthText != null)
 			{
-				_healthText.text = $"{_currentHealth:F0}/{_maxHealth:F0}";
+				_healthText.text = $"{current:F0}/{max:F0}";
+			}
+
+			if (_healthSlider != null)
+			{
+				_healthSlider.value = current / max;
 			}
 		}
 	}

@@ -29,11 +29,12 @@ namespace GameLovers.UiService.Rendering
 		[SerializeField] private int _stackPriority;
 
 		private Func<Camera> _baseCameraResolver = ResolveMainCamera;
-		private bool _isStacked;
+		private (Camera Base, List<Camera> Stack, Camera Overlay) _attachment;
 		private bool _ownsDetachedCamera;
 
 		/// <summary>True while this presenter's overlay camera is inserted in the base camera's stack.</summary>
-		public bool IsStacked => _isStacked;
+		public bool IsStacked => _attachment.Base != null && _attachment.Overlay != null &&
+			_attachment.Stack.Contains(_attachment.Overlay);
 
 		/// <summary>The priority this presenter's overlay camera is ordered by within the stack.</summary>
 		public int StackPriority => _useCanvasSortingOrder && _canvas != null ? _canvas.sortingOrder : _stackPriority;
@@ -124,7 +125,7 @@ namespace GameLovers.UiService.Rendering
 			_baseCameraResolver = baseCameraResolver ?? ResolveMainCamera;
 		}
 
-		// Resolve on demand so the overlay follows changes to the main camera.
+		// Resolve at each activation so the overlay can use a new main camera.
 		private static Camera ResolveMainCamera() => Camera.main;
 
 		// Statics survive between play sessions when Domain Reload is disabled.
@@ -151,10 +152,12 @@ namespace GameLovers.UiService.Rendering
 
 		private void InsertIntoStack()
 		{
-			if (_isStacked || _overlayCamera == null || _canvas == null)
+			if (IsStacked || _overlayCamera == null || _canvas == null)
 			{
 				return;
 			}
+
+			RemoveFromStack();
 
 			var baseCamera = _baseCameraResolver?.Invoke();
 			if (baseCamera == null || baseCamera == _overlayCamera)
@@ -163,9 +166,14 @@ namespace GameLovers.UiService.Rendering
 			}
 
 			var stack = baseCamera.GetUniversalAdditionalCameraData().cameraStack;
+			if (stack == null)
+			{
+				return;
+			}
+
+			_attachment = (baseCamera, stack, _overlayCamera);
 			if (stack.Contains(_overlayCamera))
 			{
-				_isStacked = true;
 				return;
 			}
 
@@ -183,26 +191,23 @@ namespace GameLovers.UiService.Rendering
 			// Mandatory, not cosmetic: UniversalRenderPipeline.RenderCameraStack skips any stacked
 			// overlay camera that is not isActiveAndEnabled, so a disabled one renders nothing at all.
 			_overlayCamera.enabled = true;
-			_isStacked = true;
 		}
 
 		private void RemoveFromStack()
 		{
-			if (!_isStacked || _overlayCamera == null)
+			var (_, stack, overlay) = _attachment;
+			if (stack == null)
 			{
-				_isStacked = false;
 				return;
 			}
 
-			var baseCamera = _baseCameraResolver?.Invoke();
-			if (baseCamera != null)
+			_attachment = default;
+			stack.Remove(overlay);
+			_stackPriorities.Remove(overlay);
+			if (overlay != null)
 			{
-				baseCamera.GetUniversalAdditionalCameraData().cameraStack.Remove(_overlayCamera);
+				overlay.enabled = false;
 			}
-
-			_overlayCamera.enabled = false;
-			_stackPriorities.Remove(_overlayCamera);
-			_isStacked = false;
 		}
 	}
 }

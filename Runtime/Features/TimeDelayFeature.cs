@@ -79,34 +79,36 @@ namespace GameLovers.UiService
 
 		private async UniTask OpenWithDelayAsync()
 		{
-			_openTransitionCompletion = new UniTaskCompletionSource();
+			var completion = new UniTaskCompletionSource();
+			_openTransitionCompletion = completion;
 			
 			OnOpenStarted();
 
 			await UniTask.Delay(TimeSpan.FromSeconds(_openDelayInSeconds));
 
-			if (this && gameObject)
+			if (this && gameObject && _openTransitionCompletion == completion)
 			{
 				OnOpenedCompleted();
 			}
 			
-			_openTransitionCompletion?.TrySetResult();
+			completion.TrySetResult();
 		}
 
 		private async UniTask CloseWithDelayAsync()
 		{
-			_closeTransitionCompletion = new UniTaskCompletionSource();
+			var completion = new UniTaskCompletionSource();
+			_closeTransitionCompletion = completion;
 			
 			OnCloseStarted();
 
 			await UniTask.Delay(TimeSpan.FromSeconds(_closeDelayInSeconds));
 
-			if (this && gameObject)
+			if (this && gameObject && _closeTransitionCompletion == completion)
 			{
 				OnClosedCompleted();
 			}
 			
-			_closeTransitionCompletion?.TrySetResult();
+			completion.TrySetResult();
 		}
 	}
 }
