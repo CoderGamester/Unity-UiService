@@ -38,7 +38,7 @@ namespace GameLovers.UiService
 		public virtual void OnPresenterClosing() { }
 
 		/// <summary>
-		/// Called after the presenter's close callback, before close transitions and deactivation.
+		/// Called after the presenter's close callback, before it awaits close transitions and deactivates its GameObject.
 		/// </summary>
 		public virtual void OnPresenterClosed() { }
 	}
