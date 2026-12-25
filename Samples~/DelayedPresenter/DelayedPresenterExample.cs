@@ -23,13 +23,11 @@ namespace GameLovers.UiService.Examples
 
 		private void Start()
 		{
-			// Initialize UI Service
 			var loader = new PrefabRegistryUiAssetLoader(_uiConfigs);
 
 			_uiService = new UiService(loader);
 			_uiService.Init(_uiConfigs);
 			
-			// Setup button listeners
 			_openTimeDelayedButton?.onClick.AddListener(OpenTimeDelayedUi);
 			_openAnimatedButton?.onClick.AddListener(OpenAnimatedUi);
 		}

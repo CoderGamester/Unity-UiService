@@ -7,9 +7,11 @@ namespace GameLovers.UiService.Views
 	/// </summary>
 	public enum SurfaceOrientationMode
 	{
-		Automatic, // follow the measured surface
-		ForcePortrait, // always stack, regardless of the surface
-		ForceLandscape // always use side-by-side columns, regardless of the surface
+		/// <summary>Follows the measured surface dimensions.</summary>
+		Automatic,
+
+		ForcePortrait,
+		ForceLandscape
 	}
 
 	/// <summary>
@@ -17,8 +19,11 @@ namespace GameLovers.UiService.Views
 	/// </summary>
 	public enum SurfaceOrientation
 	{
-		Portrait, // stack content in one column
-		Landscape // arrange content in side-by-side columns
+		/// <summary>Stacks content in one column.</summary>
+		Portrait,
+
+		/// <summary>Arranges content in side-by-side columns.</summary>
+		Landscape
 	}
 
 	/// <summary>

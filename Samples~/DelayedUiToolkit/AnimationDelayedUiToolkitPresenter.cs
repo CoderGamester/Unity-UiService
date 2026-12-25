@@ -58,16 +58,14 @@ namespace GameLovers.UiService.Examples
 		{
 			Debug.Log("AnimationDelayedUiToolkitPresenter: Visual tree ready, setting up UI elements");
 
-			// Unregister from old elements (may be stale after close/reopen)
+			// UI Toolkit can rebuild the tree on reopen, so release callbacks from the earlier tree first.
 			_closeButton?.UnregisterCallback<ClickEvent>(OnCloseButtonClicked);
 			
-			// Query fresh elements (UI Toolkit may recreate them on activate)
 			_titleLabel = root.Q<Label>("Title");
 			_messageLabel = root.Q<Label>("Message");
 			_scoreLabel = root.Q<Label>("Score");
 			_closeButton = root.Q<Button>("CloseButton");
 
-			// Register callbacks on current elements
 			_closeButton?.RegisterCallback<ClickEvent>(OnCloseButtonClicked);
 
 			OnSetData();
@@ -78,7 +76,6 @@ namespace GameLovers.UiService.Examples
 		{
 			base.OnSetData();
 
-			// Update UI elements with the provided data
 			if (_titleLabel != null)
 			{
 				_titleLabel.text = Data.Title;
@@ -100,7 +97,6 @@ namespace GameLovers.UiService.Examples
 		{
 			base.OnOpenTransitionCompleted();
 			
-			// Update UI after animation
 			if (_messageLabel != null)
 			{
 				_messageLabel.text = Data.Message + " (Ready)";

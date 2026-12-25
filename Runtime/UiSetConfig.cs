@@ -6,22 +6,17 @@ using UnityEngine;
 
 namespace GameLovers.UiService
 {
-	/// <summary>
-	/// Represents a configuration set of UIs that can be managed together in the <seealso cref="UiService"/>
-	/// This can be helpful for a UI combo set that are always visible together (ex: player Hud with currency & settings)
-	/// Supports multiple instances of the same UI type via UiInstanceId
-	/// </summary>
+	/// <summary>Groups presenter instances that can be loaded, opened, or closed together.</summary>
 	public struct UiSetConfig
 	{
+		/// <summary>The ID used to look up this set in <see cref="IUiService.UiSets"/>.</summary>
 		public int SetId;
+
+		/// <summary>The presenter instance IDs in the order used to start set operations.</summary>
 		public UiInstanceId[] UiInstanceIds;
 	}
 
-	/// <summary>
-	/// Serializable entry for a UI instance in a set.
-	/// Stores Type as string and optional instance address.
-	/// This is more robust than storing addressable addresses which can change.
-	/// </summary>
+	/// <summary>Stores a presenter type name and optional instance address in a UI set asset.</summary>
 	[Serializable]
 	public struct UiSetEntry
 	{
@@ -63,10 +58,7 @@ namespace GameLovers.UiService
 		}
 	}
 
-	/// <summary>
-	/// Necessary to serialize the data in scriptable object.
-	/// Now stores Type names instead of addressable addresses for robustness.
-	/// </summary>
+	/// <summary>The asset representation of a UI set with presenter type names.</summary>
 	[Serializable]
 	public struct UiSetConfigSerializable
 	{
@@ -74,7 +66,7 @@ namespace GameLovers.UiService
 		public List<UiSetEntry> UiEntries;
 
 		/// <summary>
-		/// Rehydrates a set, silently dropping entries whose presenter type no longer resolves.
+		/// Converts a stored set to runtime IDs, logging and skipping unresolvable presenter types.
 		/// </summary>
 		public static UiSetConfig ToUiSetConfig(UiSetConfigSerializable serializable)
 		{

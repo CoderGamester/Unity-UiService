@@ -20,10 +20,6 @@ namespace GameLovers.UiService.Tests.PlayMode
 		private TMP_LinkInfo _lastLinkInfo;
 		private readonly List<GameObject> _extraGameObjects = new List<GameObject>();
 
-		/// <summary>
-		/// Builds a standalone Canvas GameObject configured for the given render mode.
-		/// Does not parent anything under it — callers own that wiring (see <see cref="Setup"/>).
-		/// </summary>
 		private GameObject BuildCanvas(RenderMode mode, Camera worldCamera = null)
 		{
 			var canvasGo = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas));

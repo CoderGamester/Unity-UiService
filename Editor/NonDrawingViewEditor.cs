@@ -19,12 +19,11 @@ namespace GameLoversEditor.UiService
 		{
 			var root = new VisualElement();
 
-			// Add script field
 			var scriptField = new PropertyField(serializedObject.FindProperty("m_Script"));
 			scriptField.SetEnabled(false);
 			root.Add(scriptField);
 
-			// Add raycast controls using IMGUI container since it's from base class
+			// The base inspector draws the raycast controls through IMGUI.
 			var raycastContainer = new IMGUIContainer(() =>
 			{
 				serializedObject.Update();

@@ -12,7 +12,7 @@ namespace GameLovers.UiService.Tests.PlayMode
 	[TestFixture]
 	public class TimeDelayFeatureTests
 	{
-		private static readonly bool[] DestroyOnCloseCases = { false, true };
+		private static readonly bool[] _destroyOnCloseCases = { false, true };
 
 		private MockAssetLoader _mockLoader;
 		private UiService _service;
@@ -126,7 +126,7 @@ namespace GameLovers.UiService.Tests.PlayMode
 		// RCR: UiPresenter.cs InternalCloseProcessAsync — replace `openRevision != _openRevision` with `openRevision == 0`
 		// → RED in both destroy modes (active hierarchy expected True, but was False). 2026-12-23
 		public IEnumerator Reopen_DuringDelayedClose_KeepsTheSamePresenterVisible(
-			[ValueSource(nameof(DestroyOnCloseCases))] bool destroy)
+			[ValueSource(nameof(_destroyOnCloseCases))] bool destroy)
 		{
 			var previousTimeScale = Time.timeScale;
 			Time.timeScale = 1f;

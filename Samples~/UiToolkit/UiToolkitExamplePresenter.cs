@@ -38,16 +38,14 @@ namespace GameLovers.UiService.Examples
 		{
 			Debug.Log("[UiToolkitExample] Visual tree ready, setting up UI elements");
 			
-			// Unregister from old elements (may be stale after close/reopen)
+			// UI Toolkit can rebuild the tree on reopen, so release callbacks from the earlier tree first.
 			_incrementButton?.UnregisterCallback<ClickEvent>(OnIncrementClicked);
 			_closeButton?.UnregisterCallback<ClickEvent>(OnCloseButtonClicked);
 			
-			// Query fresh elements (UI Toolkit may recreate them on activate)
 			_incrementButton = root.Q<Button>("IncrementButton");
 			_closeButton = root.Q<Button>("CloseButton");
 			_counterLabel = root.Q<Label>("CounterLabel");
 			
-			// Register callbacks on current elements
 			_incrementButton?.RegisterCallback<ClickEvent>(OnIncrementClicked);
 			_closeButton?.RegisterCallback<ClickEvent>(OnCloseButtonClicked);
 
@@ -89,7 +87,6 @@ namespace GameLovers.UiService.Examples
 
 		private void OnDestroy()
 		{
-			// Clean up event handlers
 			_incrementButton?.UnregisterCallback<ClickEvent>(OnIncrementClicked);
 			_closeButton?.UnregisterCallback<ClickEvent>(OnCloseButtonClicked);
 

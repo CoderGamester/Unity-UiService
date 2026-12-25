@@ -37,7 +37,6 @@ namespace GameLovers.UiService.Examples
 				_audioSource = GetComponent<AudioSource>();
 			}
 			
-			// Configure audio source for UI sounds
 			if (_audioSource != null)
 			{
 				_audioSource.playOnAwake = false;

@@ -1,6 +1,5 @@
-// 5-tap box blur, applied repeatedly (per UiBackdropBlurSettings.Iterations) at a downsampled
-// resolution -- a repeated box blur approximates a Gaussian by the Central Limit Theorem, which
-// is simple and cheap enough to run once per iteration without a full separable two-pass kernel.
+// The downsampled blur gives half the weight to the center and splits the rest across four diagonal samples.
+// Each iteration uses one pass.
 Shader "Hidden/GameLovers/UiService/UiBackdropBlur"
 {
 	SubShader

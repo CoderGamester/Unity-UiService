@@ -6,9 +6,7 @@ using UnityEngine.EventSystems;
 
 namespace GameLovers.UiService.Views
 {
-    /// <summary>
-    /// This view is responsible to handle all types of links (ex: hyperlinks) set in the <see cref="TMP_Text"/>
-    /// </summary>
+    /// <summary>Resolves pointer clicks to links in a TextMesh Pro text component.</summary>
     [RequireComponent(typeof(TMP_Text))]
     public class InteractableTextView : MonoBehaviour, IPointerClickHandler
     {
@@ -17,11 +15,17 @@ namespace GameLovers.UiService.Views
         /// </summary>
         public enum InteractableTextType
         {
+            /// <summary>Requires the pointer to be over the link.</summary>
             IntersectingLink,
+
+            /// <summary>Selects the closest link even when the pointer is outside its bounds.</summary>
             NearestLink
         }
 
+        /// <summary>Receives the TextMesh Pro link info for the selected link.</summary>
         public UnityEvent<TMP_LinkInfo> OnLinkedInfoClicked;
+
+        /// <summary>Controls how pointer positions are matched to links.</summary>
         public InteractableTextType InteractableType;
 
         [SerializeField] private TMP_Text _text;

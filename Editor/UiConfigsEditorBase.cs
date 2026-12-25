@@ -70,20 +70,16 @@ namespace GameLoversEditor.UiService
 			root.style.paddingLeft = 3;
 			root.style.paddingRight = 3;
 
-			// Section 0: Layer Visualizer (collapsible)
 			var visualizerSection = CreateVisualizerSection();
 			root.Add(visualizerSection);
 
-			// Section 1: UI Config Explanation
 			var configHelpBox = new HelpBox(ConfigExplanation, HelpBoxMessageType.Info);
 			configHelpBox.style.marginBottom = 10;
 			root.Add(configHelpBox);
 
-			// Section 2: UI Configs List
 			var configsListView = CreateConfigsListView();
 			root.Add(configsListView);
 
-			// Section 3: Separator
 			var separator = new VisualElement();
 			separator.style.height = 1;
 			separator.style.backgroundColor = new Color(0.5f, 0.5f, 0.5f, 0.5f);
@@ -91,12 +87,10 @@ namespace GameLoversEditor.UiService
 			separator.style.marginBottom = 15;
 			root.Add(separator);
 
-			// Section 4: UI Set Explanation
 			var setHelpBox = new HelpBox(SetExplanation, HelpBoxMessageType.Info);
 			setHelpBox.style.marginBottom = 10;
 			root.Add(setHelpBox);
 
-			// Section 5: UI Sets List
 			var setsContainer = CreateSetsContainer();
 			root.Add(setsContainer);
 
@@ -211,18 +205,15 @@ namespace GameLoversEditor.UiService
 			setContainer.style.borderTopRightRadius = 4;
 			setContainer.style.marginBottom = 5;
 
-			// Header
 			var header = new Label($"{setName} Set");
 			header.style.unityFontStyleAndWeight = FontStyle.Bold;
 			header.style.fontSize = 13;
 			header.style.marginBottom = 5;
 			setContainer.Add(header);
 
-			// Get the property for this set's UI entries
 			var setProperty = SetsProperty.GetArrayElementAtIndex(setIndex);
 			var uiEntriesProperty = setProperty.FindPropertyRelative(nameof(UiSetConfigSerializable.UiEntries));
 
-			// ListView for presenters in this set
 			var presenterListView = new ListView
 			{
 				showBorder = true,
@@ -253,7 +244,6 @@ namespace GameLoversEditor.UiService
 			container.style.flexDirection = FlexDirection.Row;
 			container.style.alignItems = Align.Center;
 			
-			// Drag handle
 			var dragHandle = new Label("☰");
 			dragHandle.style.width = 20;
 			dragHandle.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -263,7 +253,6 @@ namespace GameLoversEditor.UiService
 			dragHandle.style.color = new Color(0.7f, 0.7f, 0.7f);
 			container.Add(dragHandle);
 			
-			// Dropdown
 			var dropdown = new DropdownField();
 			dropdown.style.flexGrow = 1;
 			dropdown.style.paddingTop = 3;
@@ -271,7 +260,6 @@ namespace GameLoversEditor.UiService
 			dropdown.name = "ui-type-dropdown";
 			container.Add(dropdown);
 			
-			// Delete button
 			var deleteButton = new Button { text = "×" };
 			deleteButton.style.width = 25;
 			deleteButton.style.height = 20;
@@ -297,7 +285,6 @@ namespace GameLoversEditor.UiService
 			var uiTypesByAddress = GetUiTypesByAddress();
 			dropdown.choices = new List<string>(addressList);
 
-			// Find matching address for type
 			var currentTypeName = typeNameProperty.stringValue;
 			Type currentType = string.IsNullOrEmpty(currentTypeName) ? null : Type.GetType(currentTypeName);
 			

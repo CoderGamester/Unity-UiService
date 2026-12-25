@@ -42,7 +42,6 @@ namespace GameLovers.UiService.Examples
 			InitializeDropdown();
 			InitializeService(_initialStrategy);
 
-			// Setup button listeners
 			_loadButton?.onClick.AddListener(LoadUi);
 			_openButton?.onClick.AddListener(OpenUi);
 			_unloadButton?.onClick.AddListener(UnloadUi);
@@ -79,11 +78,9 @@ namespace GameLovers.UiService.Examples
 			var newStrategy = (LoadingStrategy)index;
 			if (newStrategy == _currentStrategy) return;
 
-			// Dispose current service
 			_uiService?.Dispose();
 			_uiService = null;
 
-			// Initialize with new strategy
 			InitializeService(newStrategy);
 		}
 
@@ -115,7 +112,6 @@ namespace GameLovers.UiService.Examples
 					return;
 				}
 
-				// Initialize UI Service with the selected loader and configs
 				_uiService = new UiService(loader);
 				_uiService.Init(configs);
 

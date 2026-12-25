@@ -103,9 +103,7 @@ namespace GameLovers.UiService.Rendering
 			overlayData.renderType = CameraRenderType.Overlay;
 			overlayData.renderPostProcessing = false;
 
-			// Stays disabled until actually stacked: URP only renders an Overlay camera as part of a base
-			// camera's stack, so an enabled one sitting outside a stack is dead weight. clearDepth has no
-			// setter and already defaults correctly.
+			// URP requires the overlay camera to be enabled while stacked. Enable it when it joins the stack.
 			_overlayCamera.enabled = false;
 		}
 
@@ -116,9 +114,6 @@ namespace GameLovers.UiService.Rendering
 			InsertIntoStack();
 		}
 
-		/// <summary>
-		/// Assigns the serialized fields in code so a test can exercise the stacking logic without a prefab.
-		/// </summary>
 		internal void ConfigureForTest(Camera overlayCamera, Canvas canvas, Func<Camera> baseCameraResolver = null,
 			bool useCanvasSortingOrder = true, int stackPriority = 0)
 		{
@@ -129,8 +124,7 @@ namespace GameLovers.UiService.Rendering
 			_baseCameraResolver = baseCameraResolver ?? ResolveMainCamera;
 		}
 
-		// Camera.main is a cached tag lookup resolved twice per open/close, so it needs no caching of
-		// its own; an earlier caching provider saved nothing and leaked a static sceneLoaded handler.
+		// Resolve on demand so the overlay follows changes to the main camera.
 		private static Camera ResolveMainCamera() => Camera.main;
 
 		// Statics survive between play sessions when Domain Reload is disabled.
@@ -140,10 +134,7 @@ namespace GameLovers.UiService.Rendering
 			_stackPriorities.Clear();
 		}
 
-		// A Screen Space - Camera canvas drives its own transform from its worldCamera. If that camera is
-		// parented under the canvas it inherits the driven position and scale, lands exactly on the canvas
-		// plane, and sees nothing -- so the UI renders as an empty frame. Authoring the camera as a prefab
-		// child is the natural thing to do, so this repairs it rather than rejecting it.
+		// The canvas is positioned by its camera. A child camera would inherit that position and render an empty frame.
 		private void DetachCameraFromCanvas()
 		{
 			if (!_overlayCamera.transform.IsChildOf(_canvas.transform))

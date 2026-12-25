@@ -18,8 +18,6 @@ namespace GameLoversEditor.UiService.Examples
 	[CustomEditor(typeof(UiSetsSampleConfigs))]
 	public class UiSetsConfigsEditor : PrefabRegistryUiConfigsEditor<UiSetId>
 	{
-		// No additional implementation needed - the base class handles everything
-		// using the UiSetId enum for set names in the inspector
 	}
 }
 

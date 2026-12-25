@@ -11,10 +11,22 @@ namespace GameLoversEditor.UiService
 	/// </summary>
 	public static class UiConfigsMenuItems
 	{
+		/// <summary>Selects the UI configs asset with the layer visualizer already expanded.</summary>
+		[MenuItem("Tools/GameLovers/UI Configs/Layer Visualizer", priority = 200)]
+		public static void ShowLayerVisualizer()
+		{
+			// Set the pref BEFORE selecting so OnEnable reads the correct value
+			EditorPrefs.SetBool("UiConfigsEditor_ShowVisualizer", true);
+
+			SelectUiConfigs();
+
+			// Force inspector refresh to rebuild the UI
+			ActiveEditorTracker.sharedTracker.ForceRebuild();
+		}
+
 		[MenuItem("Tools/GameLovers/UI Configs/Select UI Configs", priority = 100)]
 		private static void SelectUiConfigs()
 		{
-			// Find any UiConfigs asset (including derived types like AddressablesUiConfigs, ResourcesUiConfigs, etc.)
 			var assets = AssetDatabase.FindAssets($"t:{nameof(UiConfigs)}");
 			var scriptableObject = assets.Length > 0 ? 
 				AssetDatabase.LoadAssetAtPath<UiConfigs>(AssetDatabase.GUIDToAssetPath(assets[0])) :
@@ -32,26 +44,11 @@ namespace GameLoversEditor.UiService
 			FocusInspectorWindow();
 		}
 
-		/// <summary>Selects the UI configs asset with the layer visualizer already expanded.</summary>
-		[MenuItem("Tools/GameLovers/UI Configs/Layer Visualizer", priority = 200)]
-		public static void ShowLayerVisualizer()
-		{
-			// Set the pref BEFORE selecting so OnEnable reads the correct value
-			EditorPrefs.SetBool("UiConfigsEditor_ShowVisualizer", true);
-			
-			SelectUiConfigs();
-
-			// Force inspector refresh to rebuild the UI
-			ActiveEditorTracker.sharedTracker.ForceRebuild();
-		}
-		
 		private static void FocusInspectorWindow()
 		{
-			// Get the Inspector window type using reflection
 			var inspectorType = typeof(Editor).Assembly.GetType("UnityEditor.InspectorWindow");
 			if (inspectorType != null)
 			{
-				// Focus or create the Inspector window
 				EditorWindow.GetWindow(inspectorType);
 			}
 		}
