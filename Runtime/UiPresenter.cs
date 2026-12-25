@@ -43,6 +43,36 @@ namespace GameLovers.UiService
 		public UniTask CloseTransitionTask => _closeTransitionCompletion?.Task ?? UniTask.CompletedTask;
 
 		/// <summary>
+		/// One-time wiring done by <see cref="IUiService"/> on load: stores the owning service and this
+		/// instance's address, discovers the presenter's features, then raises <c>OnInitialized</c>.
+		/// </summary>
+		internal void Init(IUiService uiService, string instanceAddress)
+		{
+			_uiService = uiService;
+			InstanceAddress = instanceAddress ?? string.Empty;
+			InitializeFeatures();
+			OnInitialized();
+		}
+
+		/// <summary>
+		/// Starts the open sequence fire-and-forget; awaiting it is what <c>OpenTransitionTask</c> is for.
+		/// </summary>
+		internal void InternalOpen()
+		{
+			_openRevision++;
+			InternalOpenProcessAsync().Forget();
+		}
+
+		/// <summary>
+		/// Starts the close sequence fire-and-forget, unloading this instance afterwards when
+		/// <paramref name="destroy"/> is set. Awaiting it is what <c>CloseTransitionTask</c> is for.
+		/// </summary>
+		internal void InternalClose(bool destroy)
+		{
+			InternalCloseProcessAsync(destroy).Forget();
+		}
+
+		/// <summary>
 		/// Starts closing this instance through its owning service.
 		/// </summary>
 		protected void Close(bool destroy)
@@ -74,36 +104,6 @@ namespace GameLovers.UiService
 		/// Called after the presenter deactivates its GameObject at the end of closing.
 		/// </summary>
 		protected virtual void OnCloseTransitionCompleted() {}
-
-		/// <summary>
-		/// One-time wiring done by <see cref="IUiService"/> on load: stores the owning service and this
-		/// instance's address, discovers the presenter's features, then raises <c>OnInitialized</c>.
-		/// </summary>
-		internal void Init(IUiService uiService, string instanceAddress)
-		{
-			_uiService = uiService;
-			InstanceAddress = instanceAddress ?? string.Empty;
-			InitializeFeatures();
-			OnInitialized();
-		}
-
-		/// <summary>
-		/// Starts the open sequence fire-and-forget; awaiting it is what <c>OpenTransitionTask</c> is for.
-		/// </summary>
-		internal void InternalOpen()
-		{
-			_openRevision++;
-			InternalOpenProcessAsync().Forget();
-		}
-
-		/// <summary>
-		/// Starts the close sequence fire-and-forget, unloading this instance afterwards when
-		/// <paramref name="destroy"/> is set. Awaiting it is what <c>CloseTransitionTask</c> is for.
-		/// </summary>
-		internal void InternalClose(bool destroy)
-		{
-			InternalCloseProcessAsync(destroy).Forget();
-		}
 
 		private async UniTask InternalOpenProcessAsync()
 		{

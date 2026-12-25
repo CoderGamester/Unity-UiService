@@ -13,12 +13,6 @@ namespace GameLovers.UiService
 		private UniTaskCompletionSource _openTransitionCompletion;
 		private UniTaskCompletionSource _closeTransitionCompletion;
 
-		internal void SetDelays(float openSeconds, float closeSeconds)
-		{
-			_openDelayInSeconds = openSeconds;
-			_closeDelayInSeconds = closeSeconds;
-		}
-
 		/// <summary>
 		/// Gets the transition duration in seconds after activation.
 		/// </summary>
@@ -51,6 +45,12 @@ namespace GameLovers.UiService
 			{
 				CloseWithDelayAsync().Forget();
 			}
+		}
+
+		internal void SetDelays(float openSeconds, float closeSeconds)
+		{
+			_openDelayInSeconds = openSeconds;
+			_closeDelayInSeconds = closeSeconds;
 		}
 
 		/// <summary>

@@ -16,8 +16,6 @@ namespace GameLoversEditor.UiService
 	/// </summary>
 	public class UiPresenterManagerWindow : EditorWindow
 	{
-		private bool _autoRefresh = true;
-		private double _lastRefreshTime;
 		private const double RefreshInterval = 0.5; // seconds
 		
 		private const string StatsExplanation = 
@@ -33,6 +31,17 @@ namespace GameLoversEditor.UiService
 			"• Actions: OPEN/CLOSE toggles visibility; Unload removes from memory.\n" +
 			"• Instance: Multi-instance address ('(default)' for singleton presenters).";
 		
+		private static readonly (float minWidth, int flexGrow)[] _columnDefinitions =
+		{
+			(120, 6), // Type
+			(60, 1),  // Status
+			(140, 2), // Actions
+			(120, 1)  // Instance
+		};
+
+		private bool _autoRefresh = true;
+		private double _lastRefreshTime;
+
 		private ScrollView _scrollView;
 		private Label _statsLabel;
 
@@ -138,14 +147,6 @@ namespace GameLoversEditor.UiService
 			
 			return header;
 		}
-
-		private static readonly (float minWidth, int flexGrow)[] _columnDefinitions =
-		{
-			(120, 6), // Type
-			(60, 1),  // Status
-			(140, 2), // Actions
-			(120, 1)  // Instance
-		};
 
 		private static void ApplyColumnStyle(VisualElement element, int columnIndex)
 		{

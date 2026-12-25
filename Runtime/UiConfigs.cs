@@ -47,16 +47,6 @@ namespace GameLovers.UiService
 		/// <summary>Gets the UI set configurations as a new list.</summary>
 		public List<UiSetConfig> Sets => _sets.ConvertAll(element => UiSetConfigSerializable.ToUiSetConfig(element));
 
-		/// <summary>Replaces every serialized UI set; the editor's sync path owns this.</summary>
-		internal void SetSets(IEnumerable<UiSetConfig> sets)
-		{
-			_sets.Clear();
-			foreach (var set in sets)
-			{
-				_sets.Add(UiSetConfigSerializable.FromUiSetConfig(set));
-			}
-		}
-
 		/// <summary>
 		/// Resizes the set list and removes entries without a matching presenter configuration.
 		/// New sets use their list indices as IDs.
@@ -87,6 +77,16 @@ namespace GameLovers.UiService
 				}
 
 				_sets.Add(new UiSetConfigSerializable { SetId = i, UiEntries = new List<UiSetEntry>() });
+			}
+		}
+
+		/// <summary>Replaces every serialized UI set; the editor's sync path owns this.</summary>
+		internal void SetSets(IEnumerable<UiSetConfig> sets)
+		{
+			_sets.Clear();
+			foreach (var set in sets)
+			{
+				_sets.Add(UiSetConfigSerializable.FromUiSetConfig(set));
 			}
 		}
 

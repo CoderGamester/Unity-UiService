@@ -11,6 +11,19 @@ namespace GameLoversEditor.UiService
 	/// </summary>
 	public static class UiConfigsMenuItems
 	{
+		/// <summary>Selects the UI configs asset with the layer visualizer already expanded.</summary>
+		[MenuItem("Tools/GameLovers/UI Configs/Layer Visualizer", priority = 200)]
+		public static void ShowLayerVisualizer()
+		{
+			// Set the pref BEFORE selecting so OnEnable reads the correct value
+			EditorPrefs.SetBool("UiConfigsEditor_ShowVisualizer", true);
+
+			SelectUiConfigs();
+
+			// Force inspector refresh to rebuild the UI
+			ActiveEditorTracker.sharedTracker.ForceRebuild();
+		}
+
 		[MenuItem("Tools/GameLovers/UI Configs/Select UI Configs", priority = 100)]
 		private static void SelectUiConfigs()
 		{
@@ -31,19 +44,6 @@ namespace GameLoversEditor.UiService
 			FocusInspectorWindow();
 		}
 
-		/// <summary>Selects the UI configs asset with the layer visualizer already expanded.</summary>
-		[MenuItem("Tools/GameLovers/UI Configs/Layer Visualizer", priority = 200)]
-		public static void ShowLayerVisualizer()
-		{
-			// Set the pref BEFORE selecting so OnEnable reads the correct value
-			EditorPrefs.SetBool("UiConfigsEditor_ShowVisualizer", true);
-			
-			SelectUiConfigs();
-
-			// Force inspector refresh to rebuild the UI
-			ActiveEditorTracker.sharedTracker.ForceRebuild();
-		}
-		
 		private static void FocusInspectorWindow()
 		{
 			var inspectorType = typeof(Editor).Assembly.GetType("UnityEditor.InspectorWindow");

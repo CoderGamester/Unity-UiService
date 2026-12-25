@@ -16,8 +16,6 @@ namespace GameLovers.UiService
 		private readonly UnityEvent<VisualElement> _onVisualTreeReady = new UnityEvent<VisualElement>();
 		private bool _callbacksRegistered;
 
-		internal void SetDocument(UIDocument document) => _document = document;
-
 		/// <summary>
 		/// The attached <see cref="UIDocument"/>.
 		/// </summary>
@@ -47,6 +45,22 @@ namespace GameLovers.UiService
 		{
 			_onVisualTreeReady.RemoveAllListeners();
 			UnregisterPanelCallbacks();
+		}
+
+		/// <inheritdoc />
+		public override void OnPresenterInitialized(UiPresenter presenter)
+		{
+			base.OnPresenterInitialized(presenter);
+			RegisterPanelCallbacks();
+			TryInvokeListeners();
+		}
+
+		/// <inheritdoc />
+		public override void OnPresenterOpened()
+		{
+			base.OnPresenterOpened();
+			RegisterPanelCallbacks();
+			TryInvokeListeners();
 		}
 
 		/// <summary>
@@ -81,21 +95,7 @@ namespace GameLovers.UiService
 			_onVisualTreeReady.RemoveListener(callback);
 		}
 
-		/// <inheritdoc />
-		public override void OnPresenterInitialized(UiPresenter presenter)
-		{
-			base.OnPresenterInitialized(presenter);
-			RegisterPanelCallbacks();
-			TryInvokeListeners();
-		}
-
-		/// <inheritdoc />
-		public override void OnPresenterOpened()
-		{
-			base.OnPresenterOpened();
-			RegisterPanelCallbacks();
-			TryInvokeListeners();
-		}
+		internal void SetDocument(UIDocument document) => _document = document;
 
 		private void RegisterPanelCallbacks()
 		{
