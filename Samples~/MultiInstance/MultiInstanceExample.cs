@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
@@ -33,7 +34,6 @@ namespace GameLovers.UiService.Examples
 		
 		private UiService _uiService;
 		private int _popupCounter = 0;
-		private readonly List<string> _activePopupIds = new List<string>();
 
 		private void Start()
 		{
@@ -52,8 +52,6 @@ namespace GameLovers.UiService.Examples
 
 		private void OnDestroy()
 		{
-			_activePopupIds.Clear();
-
 			_spawnPopupButton?.onClick.RemoveListener(SpawnNewPopupWrapper);
 			_closeAllButton?.onClick.RemoveListener(CloseAllPopups);
 			_closeRecentButton?.onClick.RemoveListener(CloseRecentPopup);
@@ -86,8 +84,7 @@ namespace GameLovers.UiService.Examples
 			
 			await _uiService.OpenUiAsync(typeof(NotificationPopupPresenter), instanceAddress, data);
 			
-			_activePopupIds.Add(instanceAddress);
-			UpdateStatus($"Popup '{instanceAddress}' opened. Total active: {_activePopupIds.Count}");
+			UpdateStatus($"Popup '{instanceAddress}' opened. Total active: {ActivePopupAddresses().Count()}");
 		}
 
 		/// <summary>
@@ -95,18 +92,16 @@ namespace GameLovers.UiService.Examples
 		/// </summary>
 		public void CloseRecentPopup()
 		{
-			if (_activePopupIds.Count == 0)
+			var instanceAddress = ActivePopupAddresses().LastOrDefault();
+			if (instanceAddress == null)
 			{
 				UpdateStatus("No active popups to close.");
 				return;
 			}
 			
-			var instanceAddress = _activePopupIds[^1];
-			_activePopupIds.RemoveAt(_activePopupIds.Count - 1);
-			
 			_uiService.CloseUi(typeof(NotificationPopupPresenter), instanceAddress, destroy: true);
 			
-			UpdateStatus($"Popup closed. Remaining: {_activePopupIds.Count}");
+			UpdateStatus($"Popup closed. Remaining: {ActivePopupAddresses().Count()}");
 		}
 
 		/// <summary>
@@ -114,19 +109,19 @@ namespace GameLovers.UiService.Examples
 		/// </summary>
 		public void CloseAllPopups()
 		{
-			if (_activePopupIds.Count == 0)
+			var activePopups = ActivePopupAddresses().ToList();
+			if (activePopups.Count == 0)
 			{
 				UpdateStatus("No active popups to close.");
 				return;
 			}
-			
-			foreach (var instanceAddress in _activePopupIds)
+
+			foreach (var instanceAddress in activePopups)
 			{
 				_uiService.CloseUi(typeof(NotificationPopupPresenter), instanceAddress, destroy: true);
 			}
 
-			UpdateStatus($"Closed all {_activePopupIds.Count} popups...");
-			_activePopupIds.Clear();
+			UpdateStatus($"Closed all {activePopups.Count} popups...");
 		}
 
 		/// <summary>
@@ -138,7 +133,8 @@ namespace GameLovers.UiService.Examples
 
 			UpdateStatus("Check console for active popup instances list.");
 
-			foreach (var instanceAddress in _activePopupIds)
+			var activePopups = ActivePopupAddresses().ToList();
+			foreach (var instanceAddress in activePopups)
 			{
 				var instanceId = new UiInstanceId(typeof(NotificationPopupPresenter), instanceAddress);
 				var isVisible = _uiService.IsVisible<NotificationPopupPresenter>(instanceAddress);
@@ -146,7 +142,7 @@ namespace GameLovers.UiService.Examples
 				sb.Append($"\n  - {instanceId} (visible: {isVisible})");
 			}
 
-			sb.Append($"\nTotal: {_activePopupIds.Count} popups");
+			sb.Append($"\nTotal: {activePopups.Count} popups");
 			Debug.Log(sb.ToString());
 		}
 
@@ -155,11 +151,17 @@ namespace GameLovers.UiService.Examples
 		/// </summary>
 		public void OnPopupClosed(string instanceAddress)
 		{
-			_activePopupIds.Remove(instanceAddress);
-
-			UpdateStatus($"Popup '{instanceAddress}' self-closed. Remaining: {_activePopupIds.Count}");
+			var remaining = ActivePopupAddresses().Count(address => address != instanceAddress);
+			UpdateStatus($"Popup '{instanceAddress}' self-closed. Remaining: {remaining}");
 		}
 		
+		private IEnumerable<string> ActivePopupAddresses()
+		{
+			return _uiService.VisiblePresenters
+				.Where(instance => instance.PresenterType == typeof(NotificationPopupPresenter))
+				.Select(instance => instance.InstanceAddress);
+		}
+
 		private void SpawnNewPopupWrapper()
 		{
 			SpawnNewPopup().Forget();

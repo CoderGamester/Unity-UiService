@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
@@ -13,6 +14,7 @@ namespace GameLovers.UiService.Tests.PlayMode
 	public class TimeDelayFeatureTests
 	{
 		private static readonly bool[] _destroyOnCloseCases = { false, true };
+		private static readonly bool[] _openingCases = { true, false };
 
 		private MockAssetLoader _mockLoader;
 		private UiService _service;
@@ -172,6 +174,35 @@ namespace GameLovers.UiService.Tests.PlayMode
 			}
 		}
 
+		[UnityTest, Timeout(10000)]
+		// ADMIT: TimeDelayFeature open and close delays must each settle the task created by that invocation.
+		// RCR: TimeDelayFeature.cs OpenWithDelayAsync — restore 82db5fd implementation
+		// → RED (first open delay expected Succeeded, was Pending). 2026-12-25
+		// RCR: TimeDelayFeature.cs CloseWithDelayAsync — restore 82db5fd implementation
+		// → RED (first close delay expected Succeeded, was Pending). 2026-12-25
+		public IEnumerator TransitionTask_OverlappingDelays_SettlesEachInvocationIndependently(
+			[ValueSource(nameof(_openingCases))] bool opening)
+		{
+			TestTimeDelayPresenter presenter = null;
+			yield return _service.LoadUiAsync<TestTimeDelayPresenter>().ToCoroutine(value => presenter = value);
+			var feature = presenter.DelayFeature;
+			feature.SetDelays(0f, 0f);
+			yield return _service.OpenUiAsync<TestTimeDelayPresenter>().ToCoroutine();
+
+			yield return DelayTransitionAssertions.SettleSeparately(seconds =>
+			{
+				feature.SetDelays(seconds, seconds);
+				if (opening)
+				{
+					feature.OnPresenterOpened();
+				}
+				else
+				{
+					feature.OnPresenterClosing();
+				}
+			}, () => opening ? feature.OpenTransitionTask : feature.CloseTransitionTask);
+		}
+
 		[UnityTest]
 		// ADMIT: exercises TimeDelayFeature.OpenTransitionTask completing once UiService's load-and-open path has run; no unique one-line pin.
 		// RCR: no isolated mutation - reddens under OpenUiAsync_NotLoaded_LoadsAndOpens's mutation (radius 78, verified).
@@ -262,6 +293,42 @@ namespace GameLovers.UiService.Tests.PlayMode
 				new[] { "OnOpenStarted", "OnOpenedCompleted", "OnCloseStarted", "OnClosedCompleted" },
 				hooks,
 				"Open hooks must fire in order before close hooks; close hooks must fire after CloseTransitionTask completes");
+		}
+	}
+
+	internal static class DelayTransitionAssertions
+	{
+		internal static IEnumerator SettleSeparately(Action<float> start, Func<UniTask> getCurrentTask)
+		{
+			var previousTimeScale = Time.timeScale;
+			var previousCaptureDeltaTime = Time.captureDeltaTime;
+			Time.timeScale = 1f;
+			Time.captureDeltaTime = 0.03125f;
+			try
+			{
+				start(0.125f);
+				var first = getCurrentTask();
+				start(1f);
+				var second = getCurrentTask();
+
+				Assert.That(first.Status, Is.EqualTo(UniTaskStatus.Pending));
+				Assert.That(second.Status, Is.EqualTo(UniTaskStatus.Pending));
+
+				var deadline = Time.realtimeSinceStartupAsDouble + 5d;
+				yield return new WaitUntil(() => first.Status.IsCompleted() || second.Status.IsCompleted() ||
+					Time.realtimeSinceStartupAsDouble >= deadline);
+
+				Assert.That(first.Status, Is.EqualTo(UniTaskStatus.Succeeded), "The short transition should settle its own task.");
+				Assert.That(second.Status, Is.EqualTo(UniTaskStatus.Pending), "The longer transition should still be pending.");
+
+				yield return new WaitUntil(() => second.Status.IsCompleted() || Time.realtimeSinceStartupAsDouble >= deadline);
+				Assert.That(second.Status, Is.EqualTo(UniTaskStatus.Succeeded));
+			}
+			finally
+			{
+				Time.captureDeltaTime = previousCaptureDeltaTime;
+				Time.timeScale = previousTimeScale;
+			}
 		}
 	}
 }

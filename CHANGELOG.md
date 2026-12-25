@@ -4,6 +4,15 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html)
 
+## [2.0.3] - 2026-12-25
+
+**Fixed**:
+- Repeated presenter opens and overlapping delays complete their own waits. A superseded open no longer triggers the current open’s completion hook.
+- Closing a presenter removes its overlay from the camera stack it joined, even if the main camera changed. `IsStacked` reflects external removal of the overlay.
+
+**Changed**:
+- The MultiInstance sample uses the visible popups to count instances and choose which one to close.
+
 ## [2.0.2] - 2026-12-25
 
 **Docs**:
