@@ -4,6 +4,12 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html)
 
+## [2.0.2] - 2026-12-25
+
+**Docs**:
+- The Asset Loading Strategies sample now shows how to register the root prefab as `ExamplePresenter.prefab` for Addressables. The Resources loader still uses `ExamplePresenter` without the extension.
+- Clarified when presenter transitions finish, how UI sets are validated and which errors to expect during initialization.
+
 ## [2.0.1] - 2026-12-24
 
 **Fixed**:
